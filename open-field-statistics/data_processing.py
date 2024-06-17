@@ -154,6 +154,7 @@ class DataProcessing():
         start = self.timeParams['startSelected']
         end = self.timeParams['endSelected']
         period = self.timeParams['period']
+        selected_header = f'Selected_time\n({start}—{end})'
 
 #TODO mention this behavior in documentation
         # Make periods' index in the format 'period_start—period_end'
@@ -237,14 +238,17 @@ class DataProcessing():
                 .astype(float)
                 .round(decimals=1)
                 .fillna(0)
+
+                # Include start and end time into Selected_time header
+                .rename(index={'Selected_time': selected_header})
                 )
 
         # Do not show single period which is no less than selected_time
         if abs(selected_time - period.total_seconds()) < 0.5:
-            data = data.loc[['Whole_time', 'Selected_time']]
+            data = data.loc[['Whole_time', selected_header]]
         # Do not show selected_time if it is no less than whole_time
         if abs(whole_time - selected_time) < 0.5:
-            data = data.drop(index='Selected_time', level=0)
+            data = data.drop(index=selected_header, level=0)
 
         self.data = data
         return data
