@@ -102,10 +102,16 @@ class File:
             # needs python engine
             engine='python',
             # engine='c',  # Needs specified decimal separator
-            parse_dates=[0], date_format='%H:%M:%S.%f',
+            # parse_dates=[0], date_format='%H:%M:%S.%f',
             names=['time', 'x1', 'x2', 'y1', 'y2', 'z'], header=0,
             index_col=0
             )
+        # In case some rows have differring time format, infer format individually.
+        # It will take 10 times more time, but won't cause an error
+        try:
+            raw_df.index = pd.to_datetime(raw_df.index, format='%H:%M:%S.%f')
+        except ValueError:
+            raw_df.index = pd.to_datetime(raw_df.index, format='mixed')
 
         # Check if data correspond to field settings
         maxX, maxY = self.window.stat.check_data_to_field(raw_df)
