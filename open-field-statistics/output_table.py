@@ -133,7 +133,7 @@ class TableView(QTableView):
                                'dist_amb': 'Distance-ambulatory (cm)',
                                'velocity': 'Velocity (cm/s)',
                                'rearing_n': 'Rearings number',
-                               'rearing_time': 'Rearings time (s)'},
+                               'rearing_time': 'Rearings time (s)'}
                         )
                 )
 

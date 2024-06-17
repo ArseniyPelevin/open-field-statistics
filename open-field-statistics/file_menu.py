@@ -108,7 +108,7 @@ class File:
             )
 
         # Check if data correspond to field settings
-        maxX, maxY = self.window.stat.checkDataToField(raw_df)
+        maxX, maxY = self.window.stat.check_data_to_field(raw_df)
         # Show warning message and abort if not
         if maxX or maxY:
             self.incorrectData(maxX, maxY)

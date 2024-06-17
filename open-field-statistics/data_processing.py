@@ -32,7 +32,7 @@ class DataProcessing():
                 )
             )
 
-    def checkDataToField(self, df):
+    def check_data_to_field(self, df):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Read loaded .csv file with raw data and save as pandas dataframe '''
