@@ -74,7 +74,7 @@ class TimeParameters:
         self.endSelectedLine.editingFinished.connect(self.checkEndSelected)
 
         # Update time range from slider
-        self.timeRangeSlider.sliderMoved.connect(self.sliderUpdateSelectedTime)
+        self.timeRangeSlider.valueChanged.connect(self.sliderUpdateSelectedTime)
         self.timeRangeSlider.sliderReleased.connect(self.updateSelectedTime)
 
     def setTimeLayouts(self):
