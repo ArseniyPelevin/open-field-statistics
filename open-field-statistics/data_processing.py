@@ -63,9 +63,13 @@ class DataProcessing():
 
             return df[[f'{ax}_amb']]
 
-        # Exclude rows with any of four coordinates missing
 #TODO mention this behavior in documentation
-        df = df.loc[(df.loc[:, 'x1':'y2'] != 0).all(axis=1)]
+        # Interpolate missing coordinates
+        df.loc[:, 'x1':'y2'] = (df
+                                .loc[:, 'x1':'y2']
+                                .replace(0, np.nan)
+                                .interpolate(axis=0, method='linear')
+                                .bfill(axis=0))
 
         # Absolute timestamps to timedeltas since start
         df.index -= df.index[0]
