@@ -146,6 +146,7 @@ class File:
         # Reuse file name later to suggest name for output statistics file,
         # and to reload this data if they fit a new params file
         self.loadDataFile = loadDataFile
+        self.params['dirs']['loadData'] = os.path.dirname(self.loadDataFile)
         self.updateDataFileNameLabel(self.loadDataFile)
 
     def incorrectData(self, maxX, maxY):
@@ -263,6 +264,7 @@ class File:
             self.window.stat.data.to_csv(file,
                                          sep=self.params['separator'],
                                          decimal=self.params['decimal'])
+        self.params['dirs']['saveData'] = os.path.dirname(saveDataFile)
 
     def saveParams(self, saveParamsFile=None):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
