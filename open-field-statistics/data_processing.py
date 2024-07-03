@@ -53,10 +53,25 @@ class DataProcessing():
         ''' Preprocess raw data independent of time and zone parameters '''
 
         def filter_ambulatory(df, ax):
+
+            '''
+            Return the rows of non-zero and one-directional coordinate shifts.
+            Do not count coordinate changes that were followed by a return
+            to the original coordinate (after any number of rows).
+            '''
+            #??? This function excludes both natural non-ambulatory movements
+            # (like breathing, grooming or stereotypic movements)
+            # and unreliable beam break artifacts,
+            # which suggests leaving it the only way of calculating path
+
+            # Calculate row-to-row difference
             df[f'{ax}_diff'] = df[f'{ax}'].diff()
+            # Preserve only the rows where the coordinate changed
             df = df.loc[df.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
+            # Sum of each two rows gives 0 where the coordinate returned back
             df[f'{ax}_rolling'] = (df[f'{ax}_diff']
                                    .rolling(window=2, min_periods=1).sum())
+            # Forward fill excluded rows as if no coordinate shifts happened
             df[f'{ax}_amb'] = (df[f'{ax}']
                                .loc[df[f'{ax}_rolling'] != 0]
                                .ffill())
@@ -73,6 +88,17 @@ class DataProcessing():
 
         # Absolute timestamps to timedeltas since start
         df.index -= df.index[0]
+
+        #!!! Some possibly erroneous behavior here:
+        # Resampling averages rows and possibly masks artifacts or non-ambulatory
+        # movements (see comments to the filter_ambulatory function).
+        # Dropping resampling causes multiple unexpected errors in bad
+        # input data (with repeating indices, for example).
+        # Possible solutions:
+        # 1. Find a way to drop resampling and debug all resulting problems
+        # 2. Put resabpling after filter_ambulatory (also with debugging)
+        # 3. Give up on backward compatibility with bad input data and
+        #    collect the input ourselves, making 0.1 period the initial default
 
         # Resample to 0.1 s
         df = (df
