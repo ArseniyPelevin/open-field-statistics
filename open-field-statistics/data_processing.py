@@ -4,13 +4,14 @@ import inspect
 
 
 class DataProcessing():
-    def __init__(self, window):
+    def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.window = window
-        self.params = window.settings.params
-        self.zoneCoord = window.map.zoneCoord
-        self.timeParams = window.time.timeParams
+        self.analysis = analysis
+        self.window = analysis.window
+        self.params = self.window.settings.params
+        self.zoneCoord = analysis.map.zoneCoord
+        self.timeParams = analysis.time.timeParams
 
         self.has_file = False
         self.zones = np.array([])  # List of existing zone numbers
@@ -178,7 +179,7 @@ class DataProcessing():
         self.zones = self.zones[self.zones > 0]
 
         # Without loaded file return an empty table
-        if not self.window.file.hasDataFile:
+        if not self.analysis.file.hasDataFile:
             return self.make_dummy_data()
 
         start = self.timeParams['startSelected']

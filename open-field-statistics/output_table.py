@@ -69,17 +69,18 @@ class TableModel(QAbstractTableModel):
 
 
 class TableView(QTableView):
-    def __init__(self, window, app):
+    def __init__(self, analysis, app):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         super().__init__()
 
-        self.window = window
+        self.analysis = analysis
+        self.window = analysis.window
         self.app = app
 
-        data = self.window.stat.dummy_data
+        data = self.analysis.stat.dummy_data
         data = self.renameStatisticsHeaders(data)
-        self.model = TableModel(data, window)
+        self.model = TableModel(data, self.window)
         self.setModel(self.model)
 
         self.setTable()
@@ -142,11 +143,11 @@ class TableView(QTableView):
 
         ''' Fill table with statistics '''
 
-        data = self.window.stat.get_data()
+        data = self.analysis.stat.get_data()
         data = self.renameStatisticsHeaders(data)
         self.model.updateData(data)
 
-        if self.window.map.numZones < 5:
+        if self.analysis.map.numZones < 5:
             # Adjust table width to contents
             self.setFixedWidth(self.tableWidth())
 

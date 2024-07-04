@@ -67,8 +67,8 @@ class Settings():
             newSettings['statParams'].sort(key = lambda i: ALL_STAT_PARAMS.index(i))
             self.params.update(newSettings)
             if self.settingsDialog.fieldParameterChanged:
-                self.window.file.deleteData()
-                self.window.file.hasDataFile = False
+                self.window.analysis.file.deleteData()
+                self.window.analysis.file.hasDataFile = False
                 self.window.map.loadMap()
             self.window.table.fillTable()
             self.saveRecentSettings()

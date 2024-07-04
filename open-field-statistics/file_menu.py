@@ -5,17 +5,19 @@ import inspect
 import pandas as pd
 import numpy as np
 
-from PyQt6.QtWidgets import (QFileDialog, QMessageBox,
+from PyQt6.QtWidgets import (QFileDialog, QMessageBox, QMenu, QWidget,
                              QLabel, QPushButton)
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QPoint
 from PyQt6.QtGui import QFontMetrics, QAction
 
 
 class File:
-    def __init__(self, window):
+    def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.window = window
+        self.analysis = analysis
+        self.window = analysis.window
+
         self.params = self.window.settings.params
 
         self.hasDataFile = False
@@ -25,26 +27,26 @@ class File:
                               # Excel Workbook (*.xlsx)'''  #TODO
 
         self.setButtons()
+        self.setFileMenu()
 
     def setButtons(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.loadFileButton = QPushButton('Select data')
-        self.loadFileButton.setFixedWidth(80)
+        self.fileButton = QPushButton('File')
+        # self.fileButton.setFixedWidth(60)
+        self.fileMmenu = QMenu(self.fileButton)
 
         self.fileNameLabel = QLabel()
 
-        self.saveDataButton = QPushButton('Save data')
-        self.saveDataButton.setFixedWidth(80)
+        self.saveDataButton = QPushButton('Save statistics')
+        # self.saveDataButton.setFixedWidth(80)
         self.saveDataButton.setDisabled(True)
 
-        self.loadFileButton.clicked.connect(self.loadData)
+        self.fileButton.clicked.connect(self.fileMenuEvent)
         self.saveDataButton.clicked.connect(self.saveData)
 
-    def setFileMenu(self, menu):
+    def setFileMenu(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
-
-        fileMenu = menu.addMenu('File')
 
         files = ['loadData', 'loadParams', 'saveData', 'saveParams', 'saveMap']
         items = ['caption', 'action', 'slot']
@@ -67,13 +69,19 @@ class File:
                 lambda _checked, file_=file: self.fileItems.loc[file_, 'slot']())
 
             # Add actions to fileMenu
-            fileMenu.addAction(self.fileItems.loc[file, 'action'])
+            self.fileMmenu.addAction(self.fileItems.loc[file, 'action'])
 
-        fileMenu.insertSeparator(self.fileItems.loc['saveData', 'action'])
+        self.fileMmenu.insertSeparator(self.fileItems.loc['saveData', 'action'])
 
         # Do not allow to save output data before raw data were loaded
         self.fileItems.loc['saveData', 'action'].setDisabled(True)
         self.fileItems.loc['saveMap', 'action'].setDisabled(True)
+
+    def fileMenuEvent(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        self.fileMmenu.exec(
+            self.fileButton.mapToGlobal(QPoint(0, self.fileButton.height())))
 
     def loadData(self, loadDataFile=None, defaultTimeVariables=True):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -114,29 +122,29 @@ class File:
             raw_df.index = pd.to_datetime(raw_df.index, format='mixed')
 
         # Check if data correspond to field settings
-        maxX, maxY = self.window.stat.check_data_to_field(raw_df)
+        maxX, maxY = self.analysis.stat.check_data_to_field(raw_df)
         # Show warning message and abort if not
         if maxX or maxY:
             self.incorrectData(maxX, maxY)
             self.hasDataFile = False
             return
 
-        self.window.stat.process_raw_data(raw_df)
+        self.analysis.stat.process_raw_data(raw_df)
 
         # If new data - update time variables to default (based on loaded data)
         if defaultTimeVariables:
-            self.window.time.loadTimeVariables(self.window.stat)
+            self.analysis.time.loadTimeVariables(self.analysis.stat)
         # If old data - skip loading default variables and directly load time widgets
         else:
-            self.window.time.loadTimeWidgets()
+            self.analysis.time.loadTimeWidgets()
 
         # Update path on map
-        self.window.map.updateMapPath(
-            self.window.time.timeParams['startSelected'],
-            self.window.time.timeParams['endSelected'])
+        self.analysis.map.updateMapPath(
+            self.analysis.time.timeParams['startSelected'],
+            self.analysis.time.timeParams['endSelected'])
 
         # Get statistics and fill the table
-        self.window.table.fillTable()
+        self.analysis.table.fillTable()
 
         # After raw data were loaded, allow saving output data
         self.fileItems.loc['saveData', 'action'].setEnabled(True)
@@ -184,8 +192,8 @@ class File:
 
         self.updateDataFileNameLabel('')
 
-        self.window.map.deleteMapButtons()
-        self.window.time.deleteTime()
+        self.analysis.map.deleteMapButtons()
+        self.analysis.time.deleteTime()
 
     def loadParams(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -221,23 +229,23 @@ class File:
         self.deleteData()
 
         # Update zoneCoord, implement zone map from new parameters
-        self.window.map.zoneCoord[:, :] = params['zoneCoord']
-        self.window.map.loadMap()
+        self.analysis.map.zoneCoord[:, :] = params['zoneCoord']
+        self.analysis.map.loadMap()
 
         # Update time parameters and load back existing data (if appropriate)
         if self.hasDataFile:
             #TIP If new time params are incompatible with data - DISCARD TIME PARAMS
             defaultTimeVariables = True
             # endSelected of new parameters is no more than totalTime of old data?
-            if params['timeParams']['endSelected'] <= self.window.time.totalTime:
-                self.window.time.timeParams.update(params['timeParams'])
+            if params['timeParams']['endSelected'] <= self.analysis.time.totalTime:
+                self.analysis.time.timeParams.update(params['timeParams'])
                 defaultTimeVariables = False
 
             self.loadData(self.loadDataFile, defaultTimeVariables)
             return  # fillTable will be called from loadData() in this case
 
         # Fill table with empty dataframe
-        self.window.table.fillTable()
+        self.analysis.table.fillTable()
 
     def saveData(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -261,7 +269,7 @@ class File:
             return
 
         with open(saveDataFile, 'w+', newline='') as file:
-            self.window.stat.data.to_csv(file,
+            self.analysis.stat.data.to_csv(file,
                                          sep=self.params['separator'],
                                          decimal=self.params['decimal'])
         self.params['dirs']['saveData'] = os.path.dirname(saveDataFile)
@@ -284,8 +292,8 @@ class File:
 
         params = {}
         params['settings'] = copy.deepcopy(self.params)
-        params['zoneCoord'] = self.window.map.zoneCoord.tolist()
-        params['timeParams'] = self.window.time.timeParams.copy()
+        params['zoneCoord'] = self.analysis.map.zoneCoord.tolist()
+        params['timeParams'] = self.analysis.time.timeParams.copy()
 
         with open(saveParamsFile, 'w+', newline='') as file:
             json.dump(params, file, indent='\t')

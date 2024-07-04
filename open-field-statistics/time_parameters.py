@@ -13,10 +13,11 @@ from superqt import QRangeSlider
 
 class TimeParameters:
 
-    def __init__(self, window):
+    def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.window = window
+        self.analysis = analysis
+        self.window = analysis.window
 
         self.timeParams = dict.fromkeys(['startSelected', 'endSelected', 'period'], 0)
         self.totalTime = 0
@@ -260,7 +261,7 @@ class TimeParameters:
         with QSignalBlocker(self.endSelectedLine):
             self.endSelectedLine.setValue(end)
 
-        self.window.map.updateMapPath(start, end)
+        self.analysis.map.updateMapPath(start, end)
         # Do not update SelectedTime values here while slider is being moved
 
     def updateSelectedTime(self, start=None, end=None):
@@ -297,7 +298,7 @@ class TimeParameters:
         self.periodLine.setValue(period)
         self.timeParams['period'] = period
 
-        self.window.table.fillTable()
+        self.analysis.table.fillTable()
 
 class DoubleSpinBox(QDoubleSpinBox):
     def __init__(self, **kwargs):

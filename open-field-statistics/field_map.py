@@ -20,12 +20,13 @@ from color_style import ColorStyle
 
 
 class MapWidget(QLabel):
-    def __init__(self, window):
+    def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         super().__init__()
 
-        self.window = window
+        self.analysis = analysis
+        self.window = analysis.window
         self.params = self.window.settings.params
         self.zoneCoord = np.zeros((self.params['numLasersY'],
                                    self.params['numLasersX']),
@@ -76,8 +77,8 @@ class MapWidget(QLabel):
             self.mapMode = 'ambulatory'
 
         self.updateMapPath(
-            self.window.time.timeParams['startSelected'],
-            self.window.time.timeParams['endSelected'])
+            self.analysis.time.timeParams['startSelected'],
+            self.analysis.time.timeParams['endSelected'])
 
     def loadMap(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -206,7 +207,7 @@ class MapWidget(QLabel):
         pathPainter = QPainter(self.pathLayer)
 
         pathPainter.setPen(QPen(Qt.GlobalColor.red, 2))
-        pathPainter.drawPolyline(self.makePath(self.window.stat.df[start:end]))
+        pathPainter.drawPolyline(self.makePath(self.analysis.stat.df[start:end]))
 
         pathPainter.end()
 
@@ -311,7 +312,7 @@ class MapWidget(QLabel):
                     button.setChecked(False)
 
         self.setStyleSheet(ColorStyle.mapStyleSheet(self.numZones))
-        self.window.table.fillTable()
+        self.analysis.table.fillTable()
 
     def fillPredefinedZones(self, newBtn):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)

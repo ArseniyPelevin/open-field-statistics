@@ -3,19 +3,15 @@ import inspect
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QStyleFactory,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QSpacerItem,
-    QWidget
+    QVBoxLayout, QHBoxLayout, QGridLayout, QStackedLayout, QSpacerItem,
+    QWidget, QLabel, QStackedWidget
 )
-from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QAction
 
-from settings import Settings
-from file_menu import File
-from data_processing import DataProcessing
-from field_map import MapWidget
-from time_parameters import TimeParameters
-from output_table import TableView
+from recording import Recording
+from analysis import Analysis
 from app_info import Info
+from settings import Settings
 
 
 class MainWindow(QMainWindow):
@@ -36,12 +32,10 @@ class MainWindow(QMainWindow):
         # self.setVariables()
 
         self.settings = Settings(self)
-        self.file = File(self)
-        self.map = MapWidget(self)
-        # self.map.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Minimum)
-        self.time = TimeParameters(self)
-        self.stat = DataProcessing(self)
-        self.table = TableView(self, app)
+
+        self.analysis = Analysis(self)
+        self.recording = Recording(self)
+        # self.info = Info(self)
 
         self.setMenu()
         self.setLayouts()
@@ -54,58 +48,33 @@ class MainWindow(QMainWindow):
 
         menu = self.menuBar()
 
-        self.file.setFileMenu(menu)
+        recordingAction = QAction('Recording', self)
+        recordingAction.triggered.connect(
+            lambda _checked, widget=self.recording:
+                self.generalLayout.setCurrentWidget(widget))
+        menu.addAction(recordingAction)
+
+        self.analysis.setAnalysisMenu(menu)
 
         settingsAction = QAction('Settings', self)
         settingsAction.triggered.connect(self.settings.openSettingsDialog)
+        menu.addAction(settingsAction)
 
         infoAction = QAction('Info', self)
         infoAction.triggered.connect(lambda: Info(self))
-
-        menu.addAction(settingsAction)
         menu.addAction(infoAction)
 
     def setLayouts(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.controlLayout = QGridLayout()
-        self.controlLayout.addWidget(self.file.loadFileButton, 0, 0, 1, 1,
-                                     Qt.AlignmentFlag.AlignLeft)
-        self.controlLayout.addWidget(self.file.fileNameLabel, 0, 1, 1, 2)
+        self.generalLayout = QStackedWidget(self)
 
-        # Load map widgets to window's layout
-        self.controlLayout.addWidget(self.map.addZoneBtn, 1, 1, 1, 1,
-                                      Qt.AlignmentFlag.AlignRight)
-        self.controlLayout.addLayout(self.map.areaBtnLayout, 2, 0, 1, 1,
-                                      Qt.AlignmentFlag.AlignLeft)
-        self.controlLayout.addWidget(self.map, 2, 1, 1, 1,
-                                      Qt.AlignmentFlag.AlignLeft)
-        self.controlLayout.addWidget(self.map.mapModeBox, 3, 1, 1, 1,
-                                     Qt.AlignmentFlag.AlignRight)
-        # self.controlLayout.addLayout(self.map.mapControlLayout, 1, 0, 1, 2)
+        self.generalLayout.addWidget(self.recording)
+        self.generalLayout.addWidget(self.analysis.singleAnalysisWidget)
+        self.generalLayout.addWidget(self.analysis.multipleAnalysisWidget)
+        # self.generalLayout.addWidget(self.info)
 
-        self.controlLayout.addWidget(self.time.timeGroup, 4, 0, 1, 2,
-                                     Qt.AlignmentFlag.AlignBottom)
-
-        # Add spacers
-        self.controlLayout.addItem(QSpacerItem(0, 0), 0, 2, 5, 1)
-        self.controlLayout.setColumnStretch(3, 1)
-        # self.controlLayout.addItem(QSpacerItem(0, 0), 3, 0, 1, 2)
-        self.controlLayout.setRowStretch(3, 1)
-
-        self.dataLayout = QVBoxLayout()
-        self.dataLayout.addWidget(self.table)
-        self.dataLayout.addWidget(self.file.saveDataButton,
-                                   alignment=(Qt.AlignmentFlag.AlignRight
-                                              | Qt.AlignmentFlag.AlignBottom))
-
-        self.generalLayout = QHBoxLayout()
-        self.generalLayout.addLayout(self.controlLayout)
-        self.generalLayout.addLayout(self.dataLayout)
-
-        container = QWidget()
-        container.setLayout(self.generalLayout)
-        self.setCentralWidget(container)
+        self.setCentralWidget(self.generalLayout)
 
     def closeEvent(self, event):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
