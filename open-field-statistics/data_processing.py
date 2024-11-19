@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 import inspect
 
+from PyQt6.QtWidgets import QMessageBox
+
 
 class DataProcessing():
     def __init__(self, analysis):
@@ -86,6 +88,34 @@ class DataProcessing():
                                 .replace(0, np.nan)
                                 .interpolate(axis=0, method='linear')
                                 .bfill(axis=0))
+
+        for ax in ['x1', 'x2', 'y1', 'y2']:
+            try:
+                df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
+            # In bad input data time index can have duplicate values.
+            # It most probably signifies hardware errors!
+            # Let the program handle such corrupt data anyway, but show a warning
+            except ValueError as error:
+                if error.args[0] == 'cannot reindex on an axis with duplicate labels':
+                    duplicates = df.index.duplicated(keep='first')
+                    QMessageBox.warning(self.window, "Possible data corruption",
+                        "Data contain duplicate time indices.\n" +
+                        "It may signify recording harware errors and possible artifacts.\n\n" +
+                        f"First occurance: {df.index[duplicates][0].strftime('%H:%M:%S.%f')}\n" +
+                        f"Last occurance: {df.index[duplicates][-1].strftime('%H:%M:%S.%f')}")
+                    self.window.app.processEvents()
+                    # Delete duplicate indices
+                    df = df[~duplicates]
+                    # Try again
+                    df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
+                else:
+                    # Raise the error anyway if the issue is not with duplicates
+                    raise
+            df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill()
+
+        # Change from original bottom-left coordinates to numpy and qt top-left
+        df[['y1', 'y2', 'y1_amb', 'y2_amb']] = self.params['numLasersY'] - \
+                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1
 
         # Absolute timestamps to timedeltas since start
         df.index -= df.index[0]
