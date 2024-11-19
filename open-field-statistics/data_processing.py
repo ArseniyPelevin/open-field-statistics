@@ -122,36 +122,23 @@ class DataProcessing():
         # Absolute timestamps to timedeltas since start
         df.index -= df.index[0]
 
-        #!!! Some possibly erroneous behavior here:
-        # Resampling averages rows and possibly masks artifacts or non-ambulatory
-        # movements (see comments to the filter_ambulatory function).
-        # Dropping resampling causes multiple unexpected errors in bad
-        # input data (with repeating indices, for example).
-        # Possible solutions:
-        # 1. Find a way to drop resampling and debug all resulting problems
-        # 2. Put resabpling after filter_ambulatory (also with debugging)
-        # 3. Give up on backward compatibility with bad input data and
-        #    collect the input ourselves, making 0.1 period the initial default
-
-        # Resample to 0.1 s
+        # Resample to 0.1 s. It is important to resample only after
+        # filtering ambulatory activity.
+        # Aggregation function is 'mean' for all horizontal activity columns,
+        # but it is 'any' for the vertical activity column
+        agg_funcs = {col: 'mean' for col in df.columns}
+        agg_funcs['z'] = 'any'
         df = (df
               .resample('100ms', origin='start')
-              .agg({'x1': 'mean', 'x2': 'mean',
-                    'y1': 'mean', 'y2': 'mean',
-                    'z': 'any'})
+              .agg(agg_funcs)
               .ffill()
               )
 
-        # Change from original bottom-left coordinates to numpy and qt top-left
-        df['y1'] = self.params['numLasersY'] - df['y1'] + 1
-        df['y2'] = self.params['numLasersY'] - df['y2'] + 1
+        # Important to get total time after resampling
+        self.analysis.time.totalTime = df.index[-1].total_seconds()
 
-        for ax in ['x1', 'x2', 'y1', 'y2']:
-            df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
-            df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill()
-
-        for xy in ['x', 'y']:
-            for amb in ['', '_amb']:
+        for amb in ['', '_amb']:
+            for xy in ['x', 'y']:
                 # Central point of the animal
                 df[f'{xy}{amb}'] = df[[f'{xy}1{amb}', f'{xy}2{amb}']].mean(axis=1)
 
