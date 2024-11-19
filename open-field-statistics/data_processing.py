@@ -149,9 +149,11 @@ class DataProcessing():
                 # Distance by each axis
                 df[f'd{xy}{amb}'] = df[f'{xy}{amb}'].diff()
 
-                # Convert to real world distance in cm
-                df[f'd{xy}{amb}'] *= (self.params['boxSideX']
+            # Convert to real world distance in cm
+            df[f'dx{amb}'] *= (self.params['boxSideX']
                                       / self.params['numLasersX'])
+            df[f'dy{amb}'] *= (self.params['boxSideY']
+                                      / self.params['numLasersY'])
 
         # Distance travelled since previous timestamp
         df['dist_total'] = np.hypot(df['dx'], df['dy'])
