@@ -55,31 +55,33 @@ class DataProcessing():
 
         ''' Preprocess raw data independent of time and zone parameters '''
 
-        def filter_ambulatory(df, ax):
+        def filter_ambulatory(df_, ax):
 
             '''
             Return the rows of non-zero and one-directional coordinate shifts.
             Do not count coordinate changes that were followed by a return
             to the original coordinate (after any number of rows).
             '''
-            #??? This function excludes both natural non-ambulatory movements
+            #TIP This function excludes both natural non-ambulatory movements
             # (like breathing, grooming or stereotypic movements)
             # and unreliable beam break artifacts,
             # which suggests leaving it the only way of calculating path
 
             # Calculate row-to-row difference
-            df[f'{ax}_diff'] = df[f'{ax}'].diff()
+            df_[f'{ax}_diff'] = df_[f'{ax}'].diff()
             # Preserve only the rows where the coordinate changed
-            df = df.loc[df.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
-            # Sum of each two rows gives 0 where the coordinate returned back
-            df[f'{ax}_rolling'] = (df[f'{ax}_diff']
-                                   .rolling(window=2, min_periods=1).sum())
+            df_ = df_.loc[df_.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
+            # Sum of each two rows gives 0 where the coordinate returned back.
+            # It is important to look forward
+            indexer = pd.api.indexers.FixedForwardWindowIndexer(window_size=2)
+            df_[f'{ax}_rolling'] = (df_[f'{ax}_diff']
+                                    .rolling(window=indexer, min_periods=1).sum())
             # Forward fill excluded rows as if no coordinate shifts happened
-            df[f'{ax}_amb'] = (df[f'{ax}']
-                               .loc[df[f'{ax}_rolling'] != 0]
+            df_[f'{ax}_amb'] = (df_[f'{ax}']
+                               .loc[df_[f'{ax}_rolling'] != 0]
                                .ffill())
 
-            return df[[f'{ax}_amb']]
+            return df_[[f'{ax}_amb']]
 
 #TODO mention this behavior in documentation
         # Interpolate missing coordinates
