@@ -562,7 +562,7 @@ class MapWidget(QLabel):
         # Set cell (id = 0) as the default area type
         self.areaBtnGroup.button(0).setChecked(True)
 
-    def deleteMapButtons(self):
+    def clearZoneCoord(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Delete all map button objects by deleting their parent widgets '''
@@ -575,7 +575,9 @@ class MapWidget(QLabel):
                                          self.params['numLasersX']),
                                         dtype=int)
 
-        # Delete map buttons
+    def deleteMapButtons(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
         while self.mapLayout.count():
             item = self.mapLayout.takeAt(0)
             widget = item.widget()

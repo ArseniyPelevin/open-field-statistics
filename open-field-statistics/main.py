@@ -20,7 +20,7 @@ class MainWindow(QMainWindow):
 
         super().__init__()
 
-        self.app = app  #???
+        self.app = app
 
         self.setWindowTitle('Open Field Statistics')
         self.setWindowIcon(QIcon('logo.ico'))
@@ -31,14 +31,18 @@ class MainWindow(QMainWindow):
 
         # self.setVariables()
 
+        # This order of calls is important
         self.settings = Settings(self)
 
         self.analysis = Analysis(self)
-        self.recording = Recording(self)
+
         # self.info = Info(self)
 
         self.setMenu()
         self.setLayouts()
+
+        # Set first page
+        self.analysis.setSingleAnalysisLayout()
 
     # def setVariables(self):
         # self.mapSide = min(self.height(), self.width()/2) * 2/3
@@ -47,12 +51,6 @@ class MainWindow(QMainWindow):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         menu = self.menuBar()
-
-        recordingAction = QAction('Recording', self)
-        recordingAction.triggered.connect(
-            lambda _checked, widget=self.recording:
-                self.generalLayout.setCurrentWidget(widget))
-        menu.addAction(recordingAction)
 
         self.analysis.setAnalysisMenu(menu)
 
@@ -69,7 +67,6 @@ class MainWindow(QMainWindow):
 
         self.generalLayout = QStackedWidget(self)
 
-        self.generalLayout.addWidget(self.recording)
         self.generalLayout.addWidget(self.analysis.singleAnalysisWidget)
         self.generalLayout.addWidget(self.analysis.multipleAnalysisWidget)
         # self.generalLayout.addWidget(self.info)

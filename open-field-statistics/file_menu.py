@@ -38,8 +38,10 @@ class File:
 
         self.fileNameLabel = QLabel()
 
+        # This separate Save statistics button doubles
+        # the Save statistics action from the file menu
         self.saveDataButton = QPushButton('Save statistics')
-        # self.saveDataButton.setFixedWidth(80)
+        # # self.saveDataButton.setFixedWidth(80)
         self.saveDataButton.setDisabled(True)
 
         self.fileButton.clicked.connect(self.fileMenuEvent)
@@ -83,25 +85,76 @@ class File:
         self.fileMmenu.exec(
             self.fileButton.mapToGlobal(QPoint(0, self.fileButton.height())))
 
-    def loadData(self, loadDataFile=None, defaultTimeVariables=True):
+    def selectSingleDataFile(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        # Check that the default folder exists
+        if os.path.isdir(self.params['dirs']['loadData']):
+            directory = self.params['dirs']['loadData']
+        else:
+            directory = None
+
+        loadDataFile, _filter = QFileDialog.getOpenFileName(
+            parent=self.window,
+            caption=self.fileItems.loc['loadData', 'caption'],
+            directory=directory,
+            filter=self.dataFilters
+            )
+        # FileDialog was exited with cancel
+        if not loadDataFile:
+            return
+
+        # Update default folder
+        self.params['dirs']['loadData'] = os.path.dirname(loadDataFile)
+
+        return loadDataFile
+
+    def selectMultipleDataFiles(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        if not hasattr(self, 'multipleDataFiles'):
+            self.multipleDataFiles = []
+
+        # Check that the default folder exists
+        if os.path.isdir(self.params['dirs']['loadData']):
+            directory = self.params['dirs']['loadData']
+        else:
+            directory = None
+
+        newMultipleDataFiles, _filter = QFileDialog.getOpenFileNames(
+            parent=self.window,
+            caption='Select raw data files',
+            directory=directory,
+            filter=self.dataFilters
+            )
+        # FileDialog was exited with cancel
+        if not newMultipleDataFiles:
+            return
+
+        #TIP Do not update self.multipleDataFiles here.
+        # The list in analysis.addDataLine could have been edited manually.
+        # This list will be parsed from the text of analysis.addDataLine
+        self.analysis.addDataLine.appendPlainText('\n'.join(newMultipleDataFiles))
+
+        # Update default folder
+        self.params['dirs']['loadData'] = os.path.dirname(newMultipleDataFiles[0])
+
+    def loadData(self, loadDataFile=None, singleAnalysis=True):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Load raw data file, get statistics, update map and table '''
 
         # Open FileDialog if it is original 'Load raw data' call.
         # Do not open FileDialog for reloading the same data file for new params
-        # isNewDataFile = False
         if not loadDataFile:
-            loadDataFile, filter = QFileDialog.getOpenFileName(
-                parent=self.window,
-                caption=self.fileItems.loc['loadData', 'caption'],
-                directory=self.params['dirs']['loadData'],
-                filter=self.dataFilters
-                )
+            loadDataFile = self.selectSingleDataFile()
             # FileDialog was exited with cancel
             if not loadDataFile:
                 return
-            # isNewDataFile = True
+
+        if not os.path.isfile(loadDataFile):
+            return 'error', 'Data file not found.'
+
         self.hasDataFile = True
 
         raw_df = pd.read_csv(
@@ -125,42 +178,50 @@ class File:
         maxX, maxY = self.analysis.stat.check_data_to_field(raw_df)
         # Show warning message and abort if not
         if maxX or maxY:
-            self.incorrectData(maxX, maxY)
+            self.incorrectData(loadDataFile, maxX, maxY)
             self.hasDataFile = False
-            return
-
-        self.analysis.stat.process_raw_data(raw_df)
-
-        # If new data - update time variables to default (based on loaded data)
-        if defaultTimeVariables:
-            self.analysis.time.loadTimeVariables(self.analysis.stat)
-        # If old data - skip loading default variables and directly load time widgets
-        else:
-            self.analysis.time.loadTimeWidgets()
-
-        # Update path on map
-        self.analysis.map.updateMapPath(
-            self.analysis.time.timeParams['startSelected'],
-            self.analysis.time.timeParams['endSelected'])
-
-        # Get statistics and fill the table
-        self.analysis.table.fillTable()
-
-        # After raw data were loaded, allow saving output data
-        self.fileItems.loc['saveData', 'action'].setEnabled(True)
-        # self.fileItems.loc['saveMap', 'action'].setEnabled(True) #TODO
-        self.saveDataButton.setEnabled(True)
+            return 'error', 'Data do not fit field parameters'
 
         # Reuse file name later to suggest name for output statistics file,
         # and to reload this data if they fit a new params file
         self.loadDataFile = loadDataFile
-        self.params['dirs']['loadData'] = os.path.dirname(self.loadDataFile)
-        self.updateDataFileNameLabel(self.loadDataFile)
 
-    def incorrectData(self, maxX, maxY):
+        self.analysis.stat.process_raw_data(raw_df)
+
+        loadDataStatus = self.analysis.time.checkDataToTimeParams(singleAnalysis)
+
+        # Get statistics
+        self.analysis.stat.get_data()
+
+        if singleAnalysis:
+            # Update path on map
+            self.analysis.map.updateMapPath(
+                self.analysis.time.timeParams['startSelected'],
+                self.analysis.time.timeParams['endSelected'])
+
+            # Load time widgets
+            self.analysis.time.loadTimeWidgets()
+
+            # Fill the table
+            self.analysis.table.fillTable()
+
+            # After raw data were loaded, allow saving output data
+            self.fileItems.loc['saveData', 'action'].setEnabled(True)
+            # self.fileItems.loc['saveMap', 'action'].setEnabled(True) #TODO
+            self.saveDataButton.setEnabled(True)
+
+            self.updateDataFileNameLabel(loadDataFile)
+
+        if not loadDataStatus:
+            loadDataStatus = 'success', ''
+
+        return loadDataStatus
+
+    def incorrectData(self, file, maxX, maxY):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        warningMessage = ('Loaded raw data do not correspond to the '
+        file = os.path.basename(file)
+        warningMessage = (f'Raw data in the file {file}\ndo not correspond to the '
                           + 'field parameters specified:\n\n')
         if maxX:
             warningMessage += (
@@ -174,7 +235,7 @@ class File:
                 + f'but the loaded raw data contain Y values up to {maxY}.\n\n')
         warningMessage += 'Change beam parameters or load another raw data file.'
 
-        QMessageBox.warning(self.window, 'Incorrect raw data', warningMessage)
+        QMessageBox.critical(self.window, 'Incorrect raw data', warningMessage)
 
     def updateDataFileNameLabel(self, loadDataFile):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -192,106 +253,189 @@ class File:
 
         self.updateDataFileNameLabel('')
 
+        self.analysis.map.clearZoneCoord()
         self.analysis.map.deleteMapButtons()
         self.analysis.time.deleteTime()
+        self.analysis.table.fillTable()
 
-    def loadParams(self):
+    def selectParamsFile(self, mode):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        loadParamsFile, _filter = QFileDialog.getOpenFileName(
-            parent=self.window,
-            caption=self.fileItems.loc['loadParams', 'caption'],
-            directory=self.params['dirs']['params'],
-            filter='JSON (*.json)'
-            )
+        # Check that the default folder exists
+        if os.path.isdir(self.params['dirs']['params']):
+            directory = self.params['dirs']['params']
+        else:
+            directory = None
 
+        if mode == 'load':
+            paramsFile, _filter = QFileDialog.getOpenFileName(
+                parent=self.window,
+                caption=self.fileItems.loc['loadParams', 'caption'],
+                directory=directory,
+                filter='JSON (*.json)'
+                )
+        elif mode == 'save':
+            paramsFile, _filter = QFileDialog.getSaveFileName(
+                parent=self.window,
+                caption=self.fileItems.loc['saveParams', 'caption'],
+                directory=directory,
+                filter='JSON (*.json)'
+                )
         # FileDialog was exited with cancel
+        if not paramsFile:
+            return self.params['dirs']['params']
+
+        self.params['dirs']['params'] = os.path.dirname(paramsFile)
+
+        return paramsFile
+
+    def loadParams(self, loadParamsFile=None, singleAnalysis=True):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        # Params file was not provided in function call.
+        # The call is from a button to select a file,
+        # not from a lineEdit with a ready file name
         if not loadParamsFile:
-            return
+            loadParamsFile = self.selectParamsFile('load')
+            # FileDialog was exited with cancel
+            if not loadParamsFile:
+                return
+
+        # Update default folder
+        self.params['dirs']['params'] = os.path.dirname(loadParamsFile)
 
         with open(loadParamsFile, 'r', newline='') as file:
             params = json.load(file)
 
-        # Check if old data (if any) can be used with new parameters.
-        #TIP If new field params differ from data's field params - DISCARD DATA
-        if self.hasDataFile:
-            # All field params are the same as before?
-            for param in ['numLasersX', 'numLasersY', 'boxSideX', 'boxSideY']:
-                if params['settings'][param] != self.window.settings.params[param]:
-                    self.hasDataFile = False
-                    break
+        # Save old field params to check if they have changed
+        oldSettings = self.window.settings.params
 
         # Update settings
         self.window.settings.params.update(params['settings'])
 
-        # Delete data in any case, bring field and time params to defaults
-        # according to the new settings
-        self.deleteData()
+        # Check if map and old data (if any) can be used with new parameters.
+        #TIP If new field params differ from old field params - DISCARD DATA
+        for param in ['numLasersX', 'numLasersY', 'boxSideX', 'boxSideY']:
+            if params['settings'][param] != oldSettings[param]:
+                self.analysis.map.clearZoneCoord()
+                if singleAnalysis:
+                    self.deleteData()
+                    self.hasDataFile = False
+                break
 
-        # Update zoneCoord, implement zone map from new parameters
+        # Update zoneCoord
         self.analysis.map.zoneCoord[:, :] = params['zoneCoord']
-        self.analysis.map.loadMap()
 
-        # Update time parameters and load back existing data (if appropriate)
-        if self.hasDataFile:
-            #TIP If new time params are incompatible with data - DISCARD TIME PARAMS
-            defaultTimeVariables = True
-            # endSelected of new parameters is no more than totalTime of old data?
-            if params['timeParams']['endSelected'] <= self.analysis.time.totalTime:
-                self.analysis.time.timeParams.update(params['timeParams'])
-                defaultTimeVariables = False
+        # Update external time settings
+        self.window.settings.timeSettings.update(params['timeParams'])
+        # Update internal time parameters used for data processing.
+        # Any time-incompatible data in both single and multiple analysis
+        # will modify it to fit its total time
+        self.analysis.time.timeParams.update(params['timeParams'])
 
-            self.loadData(self.loadDataFile, defaultTimeVariables)
-            return  # fillTable will be called from loadData() in this case
+        if singleAnalysis:
+            # Delete data in any case, bring field and time params to defaults
+            # according to the new settings
+            # self.deleteData() #???
 
-        # Fill table with empty dataframe
-        self.analysis.table.fillTable()
+            # Implement zone map from new parameters
+            self.analysis.map.loadMap()
 
-    def saveData(self):
+            # Update time parameters and load back existing data (if appropriate)
+            if self.hasDataFile:
+                self.loadData(self.loadDataFile)
+                return  # loadTimeWidgets and fillTable will be called
+                        # from loadData() in this case
+
+            # Set time widgets with time parameters without enabling editing
+            self.analysis.time.loadTimeWidgets(enableTime=False)
+            # Fill table with empty dataframe
+            self.analysis.table.fillTable()
+
+    def selectSaveFolder(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        #??? This function is suspiciously similar to settings.settingsDialog.selectFolder.
+        # Should settings be rewritten to become a widget of stacked layout
+        # rather than a dialog, that function can probably be used
+
+        # Check that the default folder exists
+        if os.path.isdir(self.params['dirs']['saveData']):
+            directory = self.params['dirs']['saveData']
+        else:
+            directory = None
+
+        saveFolder = QFileDialog.getExistingDirectory(
+            parent=self.window,
+            caption='Location of output statistics:',
+            directory=directory,
+            options=QFileDialog.ShowDirsOnly
+            )
+        # FileDialog was exited with cancel
+        if not saveFolder:
+            return self.params['dirs']['saveData']
+
+        self.params['dirs']['saveData'] = saveFolder
+
+        return saveFolder
+
+    def saveData(self, _checked = False, singleAnalysis=True):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         # Take loadDataFile's name and drop file extension
-        self.loadDataFileName = os.path.splitext(
+        loadDataFileName = os.path.splitext(
                                     os.path.basename(self.loadDataFile))[0]
-        path = os.path.join(
-            self.params['dirs']['saveData'],
-            f"{self.loadDataFileName}_statistics")
 
-        saveDataFile, filter = QFileDialog.getSaveFileName(
-            parent=self.window,
-            caption=self.fileItems.loc['saveData', 'caption'],
-            directory=path,
-            filter=self.dataFilters
-            )
+        # Check that the default folder exists
+        if os.path.isdir(self.params['dirs']['saveData']):
+            directory = self.params['dirs']['saveData']
+        else:
+            directory = ''
 
-        # FileDialog was exited with cancel
-        if not saveDataFile:
-            return
+        path = os.path.join(directory, f'{loadDataFileName}_statistics')
+
+        if singleAnalysis:
+            saveDataFile, _filter = QFileDialog.getSaveFileName(
+                parent=self.window,
+                caption=self.fileItems.loc['saveData', 'caption'],
+                directory=path,
+                filter=self.dataFilters
+                )
+            # FileDialog was exited with cancel
+            if not saveDataFile:
+                return
+
+            self.params['dirs']['saveData'] = os.path.dirname(saveDataFile)
+
+        else:
+            saveDataFile = path + '.csv'
 
         with open(saveDataFile, 'w+', newline='') as file:
             self.analysis.stat.data.to_csv(file,
                                          sep=self.params['separator'],
                                          decimal=self.params['decimal'])
-        self.params['dirs']['saveData'] = os.path.dirname(saveDataFile)
+
 
     def saveParams(self, saveParamsFile=None):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         # File was not provided by sender
-        # (as if called from Settings.saveRecentSettings)
+        # (as it is if called from Settings.saveRecentSettings)
         if not saveParamsFile:
-            saveParamsFile, _filter = QFileDialog.getSaveFileName(
-                parent=self.window,
-                caption=self.fileItems.loc['saveParams', 'caption'],
-                directory=self.params['dirs']['params'],
-                filter='JSON (*.json)'
-                )
+            saveParamsFile = self.selectParamsFile('save')
             # FileDialog was exited with cancel
             if not saveParamsFile:
                 return
 
+        # Update default folder
+        self.params['dirs']['params'] = os.path.dirname(saveParamsFile)
+
         params = {}
-        params['settings'] = copy.deepcopy(self.params)
+        # Save all settings EXCEPT default folders.
+        # Default folders will automatically be saved to recent settings file,
+        # but not as manually saved parameters
+        params['settings'] = copy.deepcopy(
+            {k: v for k, v in self.params.items() if k != 'dirs'})
         params['zoneCoord'] = self.analysis.map.zoneCoord.tolist()
         params['timeParams'] = self.analysis.time.timeParams.copy()
 

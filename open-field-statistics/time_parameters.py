@@ -19,7 +19,15 @@ class TimeParameters:
         self.analysis = analysis
         self.window = analysis.window
 
-        self.timeParams = dict.fromkeys(['startSelected', 'endSelected', 'period'], 0)
+        # External time settings set manually be user in single analysis
+        # or loaded from a parameters file.
+        # In multiple analysis they are applied for all data files, where possible.
+        # In single analysis they are applied as long as possible,
+        # but the first incompatible data file deletes the conflicting parameter
+        self.timeSettings = self.window.settings.timeSettings
+        # Internal time parameters displayed in the GUI and used for data processing
+        self.timeParams = {'startSelected': 0, 'endSelected': None, 'period': None}
+
         self.totalTime = 0
 
         self.setTimeWidgets()
@@ -108,23 +116,56 @@ class TimeParameters:
 
         self.timeGroup.setDisabled(True)
 
-    def loadTimeVariables(self, stat):
+    def checkDataToTimeParams(self, singleAnalysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        ''' Update time variables based on loaded raw data '''
+        ''' Check that the new loaded data fit existing time parameters '''
 
-        self.totalTime = stat.df.index[-1].total_seconds()
+        # Set local time parameters to global time settings
+        self.timeParams['startSelected'] = self.timeSettings['startSelected']
+        self.timeParams['endSelected'] = self.timeSettings['endSelected']
+        self.timeParams['period'] = self.timeSettings['period']
 
-        self.timeParams['startSelected'] = 0
-        self.timeParams['endSelected'] = self.totalTime
+        if singleAnalysis:
+            if self.timeSettings['startSelected'] >= self.totalTime:
+                self.timeParams['startSelected'] = 0
+                self.timeSettings['startSelected'] = 0
 
-        self.selectedTime = self.totalTime
+            if self.timeSettings['endSelected'] == None or \
+                self.timeSettings['endSelected'] > self.totalTime:
+                self.timeParams['endSelected'] = self.totalTime
+                self.timeSettings['endSelected'] = None
 
-        self.timeParams['period'] = self.selectedTime
+            self.selectedTime = self.timeParams['endSelected'] - self.timeParams['startSelected']
 
-        self.loadTimeWidgets()
+            if self.timeSettings['period'] == None or \
+                self.timeSettings['period'] > self.selectedTime:
+                self.timeParams['period'] = self.selectedTime
+                self.timeSettings['period'] = None
 
-    def loadTimeWidgets(self):
+        else: # Multiple analysis
+            if self.timeSettings['startSelected'] >= self.totalTime:
+                return 'error', 'Total time is shorter than the selected start'
+
+            warning = []
+            if self.timeSettings['endSelected'] == None:
+                self.timeParams['endSelected'] = self.totalTime
+            elif self.timeSettings['endSelected'] > self.totalTime:
+                self.timeParams['endSelected'] = self.totalTime
+                warning.append('Total time is shorter than the selected end.')
+
+            self.selectedTime = self.timeParams['endSelected'] - self.timeParams['startSelected']
+
+            if self.timeSettings['period'] == None:
+                self.timeParams['period'] = self.selectedTime
+            elif self.timeSettings['period'] > self.selectedTime:
+                self.timeParams['period'] = self.selectedTime
+                warning.append('Period is longer than the selected time.')
+
+            if warning:
+                return 'warning', ' '.join(warning)
+
+    def loadTimeWidgets(self, enableTime=True):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Update time widgets based on loaded raw data '''
@@ -148,7 +189,8 @@ class TimeParameters:
                 [self.timeParams['startSelected'] / sliderStep,
                  self.timeParams['endSelected'] / sliderStep])
 
-        self.timeGroup.setEnabled(True)
+        if enableTime:
+            self.timeGroup.setEnabled(True)
 
     def deleteTime(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -274,6 +316,13 @@ class TimeParameters:
 
         self.timeParams['startSelected'] = start
         self.timeParams['endSelected'] = end
+        self.timeSettings['startSelected'] = start
+        # Setting endSelected to total time is probably not a deliberate selection.
+        # Do not use the same endSelected for the next data file
+        if end != self.totalTime:
+            self.timeSettings['endSelected'] = end
+        else:
+            self.timeSettings['endSelected'] = None
 
         # Update slider values based on text editors
         self.timeRangeSlider.setValue([start*10, end*10])
@@ -297,6 +346,7 @@ class TimeParameters:
 
         self.periodLine.setValue(period)
         self.timeParams['period'] = period
+        self.timeSettings['period'] = period
 
         self.analysis.table.fillTable()
 

@@ -42,6 +42,7 @@ class Settings():
 
         self.window = window
         self.params = self.loadRecentSettings()
+        self.timeSettings = {'startSelected': 0, 'endSelected': None, 'period': None}
 
 #TODO QTabBar ?
 #https://doc.qt.io/qt-5/qtabwidget.html
@@ -69,8 +70,8 @@ class Settings():
             if self.settingsDialog.fieldParameterChanged:
                 self.window.analysis.file.deleteData()
                 self.window.analysis.file.hasDataFile = False
-                self.window.map.loadMap()
-            self.window.table.fillTable()
+                self.window.analysis.map.loadMap()
+            self.window.analysis.table.fillTable()
             self.saveRecentSettings()
 
     def saveRecentSettings(self):
@@ -117,7 +118,7 @@ class Settings():
         def createFileGroup(self):
             print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            fileGroup = QGroupBox('Default files locations')
+            fileGroup = QGroupBox('Default file locations')
             fileGroupLayout = QGridLayout(fileGroup)
 
             folders = DEFAULT_FOLDER_TYPES
@@ -179,8 +180,8 @@ class Settings():
             if folderName:
                 self.tempSettings['dirs'][folder] = folderName
                 self.folderItems.loc[folder, 'lineEdit'].setText(folderName)
-            return folderName
 
+            return folderName
 
         def createFieldParametersGroup(self):
             print(__class__.__name__, inspect.currentframe().f_code.co_name)
