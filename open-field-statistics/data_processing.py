@@ -206,10 +206,10 @@ class DataProcessing():
         start = self.timeParams['startSelected']
         end = self.timeParams['endSelected']
         period = self.timeParams['period']
-        selected_header = f'Selected_time\n({start}—{end})'
+        selected_header = f'Selected_time ({start}-{end})'
 
 #TODO mention this behavior in documentation
-        # Make periods' index in the format 'period_start—period_end'
+        # Make periods' index in the format 'period_start-period_end'
         # Periods are relative to the start of Selected_time interval,
         # not the start of Whole_time of recording.
         # End of the last period corresponds to the end of Selected_time
@@ -220,7 +220,7 @@ class DataProcessing():
                                 selected_time))
         periods_index = []
         for left, right in periods:
-            periods_index.append(f'{left}—{right}')
+            periods_index.append(f'{left}-{right}')
 
         start = pd.to_timedelta(start, unit='s')
         end = pd.to_timedelta(end, unit='s')

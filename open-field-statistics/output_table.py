@@ -128,13 +128,20 @@ class TableView(QTableView):
     def renameStatisticsHeaders(self, data):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
+        start = self.analysis.time.timeParams['startSelected']
+        end = self.analysis.time.timeParams['endSelected']
+        selected_header_data = f'Selected_time ({start}-{end})'
+        selected_header_table = f'Selected_time\n({start}-{end})'
+
         return (data
                 .rename(index={'time': 'Time (s)',
                                'dist_total': 'Distance-total (cm)',
                                'dist_amb': 'Distance-ambulatory (cm)',
                                'velocity': 'Velocity (cm/s)',
                                'rearing_n': 'Rearings number',
-                               'rearing_time': 'Rearings time (s)'}
+                               'rearing_time': 'Rearings time (s)',
+                               selected_header_data: selected_header_table
+                               }
                         )
                 )
 
