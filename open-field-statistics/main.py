@@ -33,7 +33,7 @@ class MainWindow(QMainWindow):
 
         # This order of calls is important
         self.settings = Settings(self)
-
+        self.recording = Recording(self)
         self.analysis = Analysis(self)
 
         # self.info = Info(self)
@@ -58,6 +58,14 @@ class MainWindow(QMainWindow):
         settingsAction.triggered.connect(self.settings.openSettingsDialog)
         menu.addAction(settingsAction)
 
+        recordingAction = QAction('Recording', self)
+        # recordingAction.setDisabled(True)
+        recordingAction.triggered.connect(
+            lambda _checked, widget=self.recording:
+                self.generalLayout.setCurrentWidget(widget))
+        recordingAction.triggered.connect(self.recording.setRecordingWidget)
+        menu.addAction(recordingAction)
+
         infoAction = QAction('Info', self)
         infoAction.triggered.connect(lambda: Info(self))
         menu.addAction(infoAction)
@@ -69,6 +77,7 @@ class MainWindow(QMainWindow):
 
         self.generalLayout.addWidget(self.analysis.singleAnalysisWidget)
         self.generalLayout.addWidget(self.analysis.multipleAnalysisWidget)
+        self.generalLayout.addWidget(self.recording)
         # self.generalLayout.addWidget(self.info)
 
         self.setCentralWidget(self.generalLayout)
