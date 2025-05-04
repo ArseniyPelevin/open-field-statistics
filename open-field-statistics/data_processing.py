@@ -87,6 +87,32 @@ class DataProcessing():
                                .ffill())
 
             return df_[[f'{ax}_amb']]
+        
+        # Absolute timestamps to timedeltas since start
+        df.index -= df.index[0]
+
+        # Replace zeros with NaN for interpolation
+        cols = ['x1','x2','y1','y2']
+        df[cols].replace(0, np.nan, inplace=True)
+
+#TODO add these parameters to settings
+        # Introduce absence_filter: maximum seconds to fill all-zero periods
+        absence_filter = self.params['absence_filter']  # default 1.0 s
+        resample = self.params['resample']  # default 0.1 s
+            
+        # Resample to specified "resample" parameter (default 0.1 s).
+        # Aggregation function is 'mean' for all horizontal activity columns,
+        # but it is 'any' for the vertical activity column
+        agg_funcs = {col: 'mean' for col in df.columns}
+        agg_funcs['z'] = 'any'
+        df = (df
+              .resample(f'{resample}s', origin='start')
+              .agg(agg_funcs)
+            #   .ffill() # Will be forward filling later
+              )
+      
+        # Important to get total time after resampling
+        self.analysis.time.totalTime = df.index[-1].total_seconds()
 
 #TODO mention this behavior in documentation
         # Interpolate missing coordinates
@@ -119,31 +145,12 @@ class DataProcessing():
                     # Raise the error anyway if the issue is not with duplicates
                     raise
             df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill().bfill()
-            print(df.to_string())
             # Without excluding unchanged rows in filter_ambulatory()
             # starting period of unchanged coordinate is NaN, hence add .bfill()
 
         # Change from original bottom-left coordinates to numpy and qt top-left
         df[['y1', 'y2', 'y1_amb', 'y2_amb']] = self.params['numLasersY'] - \
-                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1
-
-        # Absolute timestamps to timedeltas since start
-        df.index -= df.index[0]
-
-        # Resample to 0.1 s. It is important to resample only after
-        # filtering ambulatory activity.
-        # Aggregation function is 'mean' for all horizontal activity columns,
-        # but it is 'any' for the vertical activity column
-        agg_funcs = {col: 'mean' for col in df.columns}
-        agg_funcs['z'] = 'any'
-        df = (df
-              .resample('100ms', origin='start')
-              .agg(agg_funcs)
-              .ffill()
-              )
-
-        # Important to get total time after resampling
-        self.analysis.time.totalTime = df.index[-1].total_seconds()
+                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1      
 
         for amb in ['', '_amb']:
             for xy in ['x', 'y']:
