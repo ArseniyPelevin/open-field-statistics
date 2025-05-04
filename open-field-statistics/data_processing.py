@@ -60,7 +60,7 @@ class DataProcessing():
             '''
             Return the rows of non-zero and one-directional coordinate shifts.
             Do not count coordinate changes that were followed by a return
-            to the original coordinate (after any number of rows).
+            to the original coordinate (after exactly ONE row).
             '''
             #TIP This function excludes both natural non-ambulatory movements
             # (like breathing, grooming or stereotypic movements)
@@ -69,8 +69,13 @@ class DataProcessing():
 
             # Calculate row-to-row difference
             df_[f'{ax}_diff'] = df_[f'{ax}'].diff()
-            # Preserve only the rows where the coordinate changed
-            df_ = df_.loc[df_.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
+
+            #TIP Deleting the following line introduces an important change.
+            # Without it exactly ONE differring timestep is excluded.
+            # With it any number of timesteps before coordinate return are excluded.
+            # # Preserve only the rows where the coordinate changed
+            # df_ = df_.loc[df_.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
+
             # Sum of each two rows gives 0 where the coordinate returned back.
             # It is important to look forward
             indexer = pd.api.indexers.FixedForwardWindowIndexer(window_size=2)
@@ -102,7 +107,7 @@ class DataProcessing():
                     duplicates = df.index.duplicated(keep='first')
                     QMessageBox.warning(self.window, "Possible data corruption",
                         "Data contain duplicate time indices.\n" +
-                        "It may signify recording harware errors and possible artifacts.\n\n" +
+                        "It may signify recording hardware errors and possible artifacts.\n\n" +
                         f"First occurance: {df.index[duplicates][0].strftime('%H:%M:%S.%f')}\n" +
                         f"Last occurance: {df.index[duplicates][-1].strftime('%H:%M:%S.%f')}")
                     self.window.app.processEvents()
@@ -113,7 +118,10 @@ class DataProcessing():
                 else:
                     # Raise the error anyway if the issue is not with duplicates
                     raise
-            df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill()
+            df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill().bfill()
+            print(df.to_string())
+            # Without excluding unchanged rows in filter_ambulatory()
+            # starting period of unchanged coordinate is NaN, hence add .bfill()
 
         # Change from original bottom-left coordinates to numpy and qt top-left
         df[['y1', 'y2', 'y1_amb', 'y2_amb']] = self.params['numLasersY'] - \
