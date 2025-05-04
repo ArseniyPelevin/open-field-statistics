@@ -116,11 +116,13 @@ class DataProcessing():
 
 #TODO mention this behavior in documentation
         # Interpolate missing coordinates
-        df.loc[:, 'x1':'y2'] = (df
-                                .loc[:, 'x1':'y2']
-                                .replace(0, np.nan)
-                                .interpolate(axis=0, method='linear')
-                                .bfill(axis=0))
+        # First, interpolate all rows where at least one beam is present
+        valid = df[cols].notna().any(axis=1)
+        df.loc[valid, cols] = df.loc[valid, cols].interpolate(method='linear')
+        
+        # Then interpolate short all-missing stretches up to limit
+        limit = int(absence_filter / resample)  # Limit in number of bins
+        df[cols] = df[cols].interpolate(limit=limit, method='linear')
 
         for ax in ['x1', 'x2', 'y1', 'y2']:
             try:
