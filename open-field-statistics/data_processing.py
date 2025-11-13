@@ -262,7 +262,7 @@ class DataProcessing():
         # Define zone of each timestamp
         # Zone is determined according to the ambulatory position
         self.df['zone'] = self.zoneCoord[self.df['y_amb'].astype(int),
-                                         self.df['x_amb'].astype(int)]
+                                         self.df['x_amb'].astype(int)]            
 
         grouper = pd.Grouper(level='time',
                              freq=period,
@@ -279,8 +279,8 @@ class DataProcessing():
 
         # Aggregate data outside of selected_time
         data.loc['_not_selected'] = (pd
-                                     .concat([self.df.loc[:start-'0.1s'],
-                                              self.df.loc[end+'0.1s':]])
+                                     .concat([self.df.loc[:start-f'{self.resample}s'],
+                                              self.df.loc[end+f'{self.resample}s':]])
                                      .pipe(self.pivot_zone_wise, None)
                                      .unstack().swaplevel()
                                      )
@@ -301,9 +301,9 @@ class DataProcessing():
                 .assign(Whole_field=lambda data_: data_.sum(axis=1))
                 .unstack().stack(level='zone', future_stack=True)
 
-                # Convert time from 100 ms to 1 s
-                .assign(time=lambda data_: data_.time * 0.1)
-                .assign(rearing_time=lambda data_: data_.rearing_time * 0.1)
+                # Convert time from row counts (of duration 'resample') to 1 s
+                .assign(time=lambda data_: data_.time * self.resample)
+                .assign(rearing_time=lambda data_: data_.rearing_time * self.resample)
 
 #TODO mention this behavior in documentation
                 # Calculate velocity
