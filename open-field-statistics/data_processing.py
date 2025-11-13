@@ -41,7 +41,7 @@ class DataProcessing():
         ''' Read loaded .csv file with raw data and save as pandas dataframe '''
 
         # Check that loaded data fit current numLasers parameters
-        max_x = df[['x1', 'x2']].max(axis=None)
+        max_x = df[['x1', 'x2']].max(axis=None)  # axis=None: over both columns
         max_y = df[['y1', 'y2']].max(axis=None)
         if max_x <= self.params['numLasersX']:
             max_x = 0
@@ -131,35 +131,39 @@ class DataProcessing():
         df.loc[:, cols] = df.loc[:, cols].interpolate(method='linear', limit=limit,
                                                       limit_direction='both')
 
-        for ax in ['x1', 'x2', 'y1', 'y2']:
-            try:
-                df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
-            # In bad input data time index can have duplicate values.
-            # It most probably signifies hardware errors!
-            # Let the program handle such corrupt data anyway, but show a warning
-            except ValueError as error:
-                if error.args[0] == 'cannot reindex on an axis with duplicate labels':
-                    duplicates = df.index.duplicated(keep='first')
-                    QMessageBox.warning(self.window, "Possible data corruption",
-                        "Data contain duplicate time indices.\n" +
-                        "It may signify recording hardware errors and possible artifacts.\n\n" +
-                        f"First occurance: {df.index[duplicates][0].strftime('%H:%M:%S.%f')}\n" +
-                        f"Last occurance: {df.index[duplicates][-1].strftime('%H:%M:%S.%f')}")
-                    self.window.app.processEvents()
-                    # Delete duplicate indices
-                    df = df[~duplicates]
-                    # Try again
-                    df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
-                else:
-                    # Raise the error anyway if the issue is not with duplicates
-                    raise
-            df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill().bfill()
-            # Without excluding unchanged rows in filter_ambulatory()
-            # starting period of unchanged coordinate is NaN, hence add .bfill()
+        # for ax in ['x1', 'x2', 'y1', 'y2']:
+        #     try:
+        #         df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
+        #     # In bad input data time index can have duplicate values.
+        #     # It most probably signifies hardware errors!
+        #     # Let the program handle such corrupt data anyway, but show a warning
+        #     except ValueError as error:
+        #         if error.args[0] == 'cannot reindex on an axis with duplicate labels':
+        #             duplicates = df.index.duplicated(keep='first')
+        #             QMessageBox.warning(self.window, "Possible data corruption",
+        #                 "Data contain duplicate time indices.\n" +
+        #                 "It may signify recording hardware errors and possible artifacts.\n\n" +
+        #                 f"First occurance: {df.index[duplicates][0].strftime('%H:%M:%S.%f')}\n" +
+        #                 f"Last occurance: {df.index[duplicates][-1].strftime('%H:%M:%S.%f')}")
+        #             self.window.app.processEvents()
+        #             # Delete duplicate indices
+        #             df = df[~duplicates]
+        #             # Try again
+        #             df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
+        #         else:
+        #             # Raise the error anyway if the issue is not with duplicates
+        #             raise
+            
+        #     df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill().bfill()
+        #     # Without excluding unchanged rows in filter_ambulatory()
+        #     # starting period of unchanged coordinate is NaN, hence add .bfill()
+
+#!!! A workaround to skip ambulatory filter for now
+        df[['x1_amb', "x2_amb", 'y1_amb', 'y2_amb']] = df[['x1', 'x2', 'y1', 'y2']].copy()
 
         # Change from original bottom-left coordinates to numpy and qt top-left
         df[['y1', 'y2', 'y1_amb', 'y2_amb']] = self.params['numLasersY'] - \
-                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1      
+                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1 
 
         for amb in ['', '_amb']:
             for xy in ['x', 'y']:
