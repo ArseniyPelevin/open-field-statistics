@@ -168,14 +168,14 @@ class DataProcessing():
         for amb in ['', '_amb']:
             for xy in ['x', 'y']:
                 # Central point of the animal
-                df[f'{xy}{amb}'] = df[[f'{xy}1{amb}', f'{xy}2{amb}']].mean(axis=1)
+                df.loc[:, f'{xy}{amb}'] = df.loc[:, [f'{xy}1{amb}', f'{xy}2{amb}']].mean(axis=1)
 
                 # Lasers are indexed 1-16 and correspond to centers of cells
                 # Change to Euclidean coordinates
-                df[f'{xy}{amb}'] -= 0.5
+                df.loc[:, f'{xy}{amb}'] -= 0.5
 
                 # Distance by each axis
-                df[f'd{xy}{amb}'] = df[f'{xy}{amb}'].diff()
+                df.loc[:, f'd{xy}{amb}'] = df[f'{xy}{amb}'].diff()
 
             # Convert to real world distance in cm
             df[f'dx{amb}'] *= (self.params['boxSideX']
@@ -189,7 +189,7 @@ class DataProcessing():
 
         # Start of rearing
         df['dz'] = df['z'].diff()
-        df['dz'] = df[['z', 'dz']].all(axis=1)
+        df['dz'] = df[['z', 'dz']].all(axis=1) # Changed from False to True
 
         df = df.rename_axis(columns='stats')
 
