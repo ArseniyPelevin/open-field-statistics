@@ -30,6 +30,11 @@ DEFAULT_SETTINGS = {
     # Statistics parameters
     'statParams': ALL_STAT_PARAMS,
 
+    #TODO Add to interface
+    # Analysis parameters
+    'absenceFilter': 5.0,  # seconds
+    'resamplingInterval': 0.3,
+
     # Output parameters:
     'separator': ';',
     'decimal': ','
