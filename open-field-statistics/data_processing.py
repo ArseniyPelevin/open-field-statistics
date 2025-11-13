@@ -94,8 +94,9 @@ class DataProcessing():
         # Replace zeros with NaN for interpolation.
         # _Before_ resampling
         cols = ['x1','x2','y1','y2']
+        df[cols] = df[cols].astype(float)
         # 'inplace' won't work here: loc[].replace is chain indexing and creates copy
-        df.loc[:, cols] = df.loc[:, cols].replace(0., np.nan)
+        df.loc[:, cols] = df.loc[:, cols].replace(0, np.nan)
 
 #TODO add these parameters to settings
         # Introduce absence_filter: maximum seconds to fill all-zero periods
