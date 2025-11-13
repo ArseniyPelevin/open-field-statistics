@@ -193,6 +193,10 @@ class DataProcessing():
 
         df = df.rename_axis(columns='stats')
 
+        saveDataFile = r"C:\My files\Наука\SPbU_lab\Диплом магистра\OF results\distances.csv"
+        with open(saveDataFile, 'w+', newline='') as file:
+            df.to_csv(file, sep=';', decimal=',')
+        
         self.df = df
 
     def pivot_zone_wise(self, df, index):
