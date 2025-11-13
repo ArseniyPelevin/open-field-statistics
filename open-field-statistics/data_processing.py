@@ -99,16 +99,18 @@ class DataProcessing():
 
 #TODO add these parameters to settings
         # Introduce absence_filter: maximum seconds to fill all-zero periods
-        absence_filter = self.params['absence_filter']  # default 1.0 s
-        resample = self.params['resample']  # default 0.1 s
+#TODO How should absent data be treated?
+        absence_filter = 500 # self.params['absence_filter']  # default 5.0 s
+        self.params['resamplingInterval'] = 0.3
+        self.resample = self.params['resamplingInterval'] # default 0.3 s
             
         # Resample to specified "resample" parameter (default 0.1 s).
         # Aggregation function is 'mean' for all horizontal activity columns,
         # but it is 'any' for the vertical activity column
         agg_funcs = {col: 'mean' for col in df.columns}
-        agg_funcs['z'] = 'any'
+        # agg_funcs['z'] = 'all' # 'any
         df = (df
-              .resample(f'{resample}s', origin='start')
+              .resample(f'{self.resample}s', origin='start')
               .agg(agg_funcs)
             #   .ffill() # Will be forward filling later
               )
