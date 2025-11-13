@@ -121,12 +121,15 @@ class DataProcessing():
 #TODO mention this behavior in documentation
         # Interpolate missing coordinates
         # First, interpolate all rows where at least one beam is present
-        valid = df[cols].notna().any(axis=1)
-        df.loc[valid, cols] = df.loc[valid, cols].interpolate(method='linear')
+        valid = df.loc[:, cols].notna().any(axis=1)
+        df.loc[valid, cols] = df.loc[valid, cols].interpolate(method='linear',
+                                                              limit_direction='both')
         
         # Then interpolate short all-missing stretches up to limit
-        limit = int(absence_filter / resample)  # Limit in number of bins
-        df[cols] = df[cols].interpolate(limit=limit, method='linear')
+        # Divide limit by 2, because we are closing it from both sides (ffill and bfill)
+        limit = int(absence_filter / self.resample / 2) # Limit in number of bins
+        df.loc[:, cols] = df.loc[:, cols].interpolate(method='linear', limit=limit,
+                                                      limit_direction='both')
 
         for ax in ['x1', 'x2', 'y1', 'y2']:
             try:
