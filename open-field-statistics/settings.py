@@ -276,6 +276,10 @@ class Settings():
 
                 statisticsGroupLayout.addWidget(statItems.loc[stat, 'checkBox'])
 
+            # TEMP: unscheck and inactivate 'Distance-ambulatory'
+            statItems.loc['dist_amb', 'checkBox'].setChecked(False)
+            statItems.loc['dist_amb', 'checkBox'].setDisabled(True)
+
             return statisticsGroup
 
         #??? Just trust some locale?

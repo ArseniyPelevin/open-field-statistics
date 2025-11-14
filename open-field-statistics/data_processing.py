@@ -38,9 +38,10 @@ class DataProcessing():
     def check_data_to_field(self, df):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        ''' Read loaded .csv file with raw data and save as pandas dataframe '''
+        ''' Check that loaded data fit current numLasers parameters.
+            Return maximum x and y coordinates found in data
+            if they exceed the numLasersX and numLasersY, respectively.'''
 
-        # Check that loaded data fit current numLasers parameters
         max_x = df[['x1', 'x2']].max(axis=None)  # axis=None: over both columns
         max_y = df[['y1', 'y2']].max(axis=None)
         if max_x <= self.params['numLasersX']:
@@ -54,39 +55,6 @@ class DataProcessing():
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Preprocess raw data independent of time and zone parameters '''
-
-        def filter_ambulatory(df_, ax):
-
-            '''
-            Return the rows of non-zero and one-directional coordinate shifts.
-            Do not count coordinate changes that were followed by a return
-            to the original coordinate (after exactly ONE row).
-            '''
-            #TIP This function excludes both natural non-ambulatory movements
-            # (like breathing, grooming or stereotypic movements)
-            # and unreliable beam break artifacts,
-            # which suggests leaving it the only way of calculating path
-
-            # Calculate row-to-row difference
-            df_[f'{ax}_diff'] = df_[f'{ax}'].diff()
-
-            #TIP Deleting the following line introduces an important change.
-            # Without it exactly ONE differring timestep is excluded.
-            # With it any number of timesteps before coordinate return are excluded.
-            # # Preserve only the rows where the coordinate changed
-            # df_ = df_.loc[df_.loc[:, f'{ax}_diff'] != 0, [f'{ax}', f'{ax}_diff']]
-
-            # Sum of each two rows gives 0 where the coordinate returned back.
-            # It is important to look forward
-            indexer = pd.api.indexers.FixedForwardWindowIndexer(window_size=2)
-            df_[f'{ax}_rolling'] = (df_[f'{ax}_diff']
-                                    .rolling(window=indexer, min_periods=1).sum())
-            # Forward fill excluded rows as if no coordinate shifts happened
-            df_[f'{ax}_amb'] = (df_[f'{ax}']
-                               .loc[df_[f'{ax}_rolling'] != 0]
-                               .ffill())
-
-            return df_[[f'{ax}_amb']]
         
         # Absolute timestamps to timedeltas since start
         df.index -= df.index[0]
@@ -131,33 +99,6 @@ class DataProcessing():
         limit = int(absence_filter / self.resample / 2) # Limit in number of bins
         df.loc[:, cols] = df.loc[:, cols].interpolate(method='linear', limit=limit,
                                                       limit_direction='both')
-
-        # for ax in ['x1', 'x2', 'y1', 'y2']:
-        #     try:
-        #         df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
-        #     # In bad input data time index can have duplicate values.
-        #     # It most probably signifies hardware errors!
-        #     # Let the program handle such corrupt data anyway, but show a warning
-        #     except ValueError as error:
-        #         if error.args[0] == 'cannot reindex on an axis with duplicate labels':
-        #             duplicates = df.index.duplicated(keep='first')
-        #             QMessageBox.warning(self.window, "Possible data corruption",
-        #                 "Data contain duplicate time indices.\n" +
-        #                 "It may signify recording hardware errors and possible artifacts.\n\n" +
-        #                 f"First occurance: {df.index[duplicates][0].strftime('%H:%M:%S.%f')}\n" +
-        #                 f"Last occurance: {df.index[duplicates][-1].strftime('%H:%M:%S.%f')}")
-        #             self.window.app.processEvents()
-        #             # Delete duplicate indices
-        #             df = df[~duplicates]
-        #             # Try again
-        #             df = df.join(filter_ambulatory(df[[ax]].copy(), ax), how='outer')
-        #         else:
-        #             # Raise the error anyway if the issue is not with duplicates
-        #             raise
-            
-        #     df[f'{ax}_amb'] = df[f'{ax}_amb'].ffill().bfill()
-        #     # Without excluding unchanged rows in filter_ambulatory()
-        #     # starting period of unchanged coordinate is NaN, hence add .bfill()
 
 #!!! A workaround to skip ambulatory filter for now
         df[['x1_amb', "x2_amb", 'y1_amb', 'y2_amb']] = df[['x1', 'x2', 'y1', 'y2']].copy()
@@ -214,7 +155,7 @@ class DataProcessing():
               )
               )
 
-        # Account for occasional one 0.1 s line leftover
+        # Account for occasional one line leftover
         if ('time' in df.columns
                 and df.loc[df.index[-1], 'time'].sum() == 1):
             df = df.drop(index=df.index[-1])
