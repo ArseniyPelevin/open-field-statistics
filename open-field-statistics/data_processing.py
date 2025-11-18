@@ -5,6 +5,24 @@ import inspect
 from PyQt6.QtWidgets import QMessageBox
 
 
+def format_timeseries(df):
+    ''' Standardize raw data format:
+        - Set index to timedeltas since start
+        - Replace zeros with NaNs
+        - Convert coordinate columns to float type '''
+
+    # Absolute timestamps to timedeltas since start
+    df.index = df.index - df.index[0]
+
+    # Replace zeros with NaN (also for interpolation).
+    # Important to do it _before_ resampling
+    cols = ['x1','x2','y1','y2']
+    df[cols] = (df[cols]
+                .astype(float)
+                .replace(0, np.nan)
+                )
+    return df
+
 class DataProcessing():
     def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -55,16 +73,10 @@ class DataProcessing():
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Preprocess raw data independent of time and zone parameters '''
-        
-        # Absolute timestamps to timedeltas since start
-        df.index -= df.index[0]
 
-        # Replace zeros with NaN for interpolation.
-        # _Before_ resampling
+        df = format_timeseries(df)
+
         cols = ['x1','x2','y1','y2']
-        df[cols] = df[cols].astype(float)
-        # 'inplace' won't work here: loc[].replace is chain indexing and creates copy
-        df.loc[:, cols] = df.loc[:, cols].replace(0, np.nan)
 
 #TODO add these parameters to settings
         # Introduce absence_filter: maximum seconds to fill all-zero periods
@@ -73,7 +85,7 @@ class DataProcessing():
         self.params['resamplingInterval'] = 0.3
         self.resample = self.params['resamplingInterval'] # default 0.3 s
             
-        # Resample to specified "resample" parameter (default 0.1 s).
+        # Resample to specified "resample" parameter (default 0.3 s).
         # Aggregation function is 'mean' for all horizontal activity columns,
         # but it is 'any' for the vertical activity column
         agg_funcs = {col: 'mean' for col in df.columns}
