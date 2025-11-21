@@ -73,34 +73,30 @@ class File:
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         files = ['loadData', 'loadParams', 'saveData', 'saveParams', 'saveMap']
-        items = ['caption', 'action', 'slot']
-        self.fileItems = pd.DataFrame(index=files, columns=items)
-        self.fileItems.loc[:, ['caption', 'slot']] = [
-            ['Load raw data', self.loadData],
-            ['Load parameters', self.loadParams],
-            ['Save statistics', self.saveData],
-            ['Save parameters', self.saveParams],
-            ['Save map as image', self.saveMap]
-            ]
+        captions = ['Load raw data', 'Load parameters', 'Save statistics', 'Save parameters', 'Save map as image']
+        slots = [self.loadData, self.loadParams, self.saveData, self.saveParams, self.saveMap]
+        self.fileItems = {}
 
-        for file in files:
+        for file, caption, slot in zip(files, captions, slots):
+            self.fileItems[file] = {}
+            self.fileItems[file]['caption'] = caption
+            self.fileItems[file]['slot'] = slot
             # Create QAction objects
-            self.fileItems.loc[file, 'action'] = QAction(
-                self.fileItems.loc[file, 'caption'])
+            self.fileItems[file]['action'] = QAction(
+                self.fileItems[file]['caption'])
 
             # Set signals
-            self.fileItems.loc[file, 'action'].triggered.connect(
-                lambda _checked, file_=file: self.fileItems.loc[file_, 'slot']())
+            self.fileItems[file]['action'].triggered.connect(
+                lambda _checked, file_=file: self.fileItems[file_]['slot']())
 
             # Add actions to fileMenu
-            self.fileMmenu.addAction(self.fileItems.loc[file, 'action'])
+            self.fileMmenu.addAction(self.fileItems[file]['action'])
 
-        self.fileMmenu.insertSeparator(self.fileItems.loc['saveData', 'action'])
+        self.fileMmenu.insertSeparator(self.fileItems['saveData']['action'])
 
         # Do not allow to save output data before raw data were loaded
-        self.fileItems.loc['saveData', 'action'].setDisabled(True)
-        self.fileItems.loc['saveMap', 'action'].setDisabled(True)
-
+        self.fileItems['saveData']['action'].setDisabled(True)
+        self.fileItems['saveMap']['action'].setDisabled(True)
     def fileMenuEvent(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
@@ -118,7 +114,7 @@ class File:
 
         loadDataFile, _filter = QFileDialog.getOpenFileName(
             parent=self.window,
-            caption=self.fileItems.loc['loadData', 'caption'],
+            caption=self.fileItems['loadData']['caption'],
             directory=directory,
             filter=self.dataFilters
             )
@@ -214,8 +210,8 @@ class File:
             self.analysis.table.fillTable()
 
             # After raw data were loaded, allow saving output data
-            self.fileItems.loc['saveData', 'action'].setEnabled(True)
-            # self.fileItems.loc['saveMap', 'action'].setEnabled(True) #TODO
+            self.fileItems['saveData']['action'].setEnabled(True)
+            # self.fileItems['saveMap']['action'].setEnabled(True) #TODO
             self.saveDataButton.setEnabled(True)
 
             self.updateDataFileNameLabel(loadDataFile)
@@ -278,14 +274,14 @@ class File:
         if mode == 'load':
             paramsFile, _filter = QFileDialog.getOpenFileName(
                 parent=self.window,
-                caption=self.fileItems.loc['loadParams', 'caption'],
+                caption=self.fileItems['loadParams']['caption'],
                 directory=directory,
                 filter='JSON (*.json)'
                 )
         elif mode == 'save':
             paramsFile, _filter = QFileDialog.getSaveFileName(
                 parent=self.window,
-                caption=self.fileItems.loc['saveParams', 'caption'],
+                caption=self.fileItems['saveParams']['caption'],
                 directory=directory,
                 filter='JSON (*.json)'
                 )
@@ -405,7 +401,7 @@ class File:
         if singleAnalysis:
             saveDataFile, _filter = QFileDialog.getSaveFileName(
                 parent=self.window,
-                caption=self.fileItems.loc['saveData', 'caption'],
+                caption=self.fileItems['saveData']['caption'],
                 directory=path,
                 filter=self.dataFilters
                 )
