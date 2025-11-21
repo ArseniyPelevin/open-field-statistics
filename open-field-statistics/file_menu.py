@@ -2,36 +2,13 @@ import os
 import copy
 import json
 import inspect
-import pandas as pd
-import numpy as np
 
 from PyQt6.QtWidgets import (QFileDialog, QMessageBox, QMenu, QWidget,
                              QLabel, QPushButton)
 from PyQt6.QtCore import Qt, QPoint
 from PyQt6.QtGui import QFontMetrics, QAction
 
-
-def load_source_data(file):
-    """ Load raw data from a CSV file into a DataFrame """
-    df = pd.read_csv(
-        file,
-        sep=None,   # Uses 'csv.Sniffer' for decimal separator,
-        # needs python engine
-        engine='python',
-        # engine='c',  # Needs specified decimal separator
-        # parse_dates=[0], date_format='%H:%M:%S.%f',
-        names=['time', 'x1', 'x2', 'y1', 'y2', 'z'], header=0,
-        index_col=0
-        )
-    # In case some rows have differring time format, infer format individually.
-    # It will take 10 times more time, but won't cause an error
-    try:
-        df.index = pd.to_datetime(df.index, format='%H:%M:%S.%f')
-    except ValueError:
-        df.index = pd.to_datetime(df.index, format='mixed')
-
-    return df
-
+import data_processing as stats
 
 class File:
     def __init__(self, analysis):
@@ -176,7 +153,7 @@ class File:
         self.hasDataFile = True
 
         # Load raw data
-        raw_df = load_source_data(loadDataFile)
+        raw_df = stats.load_source_data(loadDataFile)
 
         # Check if data correspond to field settings
         maxX, maxY = self.analysis.stat.check_data_to_field(raw_df)

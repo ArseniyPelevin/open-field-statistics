@@ -2,7 +2,27 @@ import numpy as np
 import pandas as pd
 import inspect
 
-from PyQt6.QtWidgets import QMessageBox
+
+def load_source_data(file):
+    """ Load raw data from a CSV file into a DataFrame """
+    df = pd.read_csv(
+        file,
+        sep=None,   # Uses 'csv.Sniffer' for decimal separator,
+        # needs python engine
+        engine='python',
+        # engine='c',  # Needs specified decimal separator
+        # parse_dates=[0], date_format='%H:%M:%S.%f',
+        names=['time', 'x1', 'x2', 'y1', 'y2', 'z'], header=0,
+        index_col=0
+        )
+    # In case some rows have differring time format, infer format individually.
+    # It will take 10 times more time, but won't cause an error
+    try:
+        df.index = pd.to_datetime(df.index, format='%H:%M:%S.%f')
+    except ValueError:
+        df.index = pd.to_datetime(df.index, format='mixed')
+
+    return df
 
 
 def format_timeseries(df):
