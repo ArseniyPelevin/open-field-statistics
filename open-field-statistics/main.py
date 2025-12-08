@@ -54,7 +54,8 @@ class MainWindow(QMainWindow):
         self.analysis.setAnalysisMenu(menu)
 
         settingsAction = QAction('Settings', self)
-        settingsAction.triggered.connect(self.settings.openSettingsDialog)
+        settingsAction.triggered.connect(
+            lambda: self.generalLayout.setCurrentWidget(self.settings.settingsWidget))
         menu.addAction(settingsAction)
 
         infoAction = QAction('Info', self)
@@ -68,6 +69,7 @@ class MainWindow(QMainWindow):
 
         self.generalLayout.addWidget(self.analysis.singleAnalysisWidget)
         self.generalLayout.addWidget(self.analysis.multipleAnalysisWidget)
+        self.generalLayout.addWidget(self.settings.settingsWidget)
         # self.generalLayout.addWidget(self.info)
 
         self.setCentralWidget(self.generalLayout)

@@ -1,29 +1,29 @@
-import copy
 import inspect
 import json
 import os
 
-import pandas as pd
-from PyQt6.QtGui import QKeySequence
+from PyQt6.QtCore import QSignalBlocker, QSize
 from PyQt6.QtWidgets import (
     QCheckBox,
-    QDialog,
-    QDialogButtonBox,
     QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
-    QGroupBox,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
     QVBoxLayout,
+    QWidget,
 )
 
-DEFAULT_FOLDER_TYPES = ['loadData', 'params', 'saveData', 'saveMap']
-FIELD_PARAMETERS = ['numLasersX', 'numLasersY', 'boxSideX', 'boxSideY']
-ALL_STAT_PARAMS = ['time', 'dist_total', 'dist_amb', 'velocity',
-                   'rearing_n', 'rearing_time']
+DEFAULT_FOLDER_TYPES = ('loadData', 'params', 'saveData', 'saveMap')
+FIELD_PARAMETERS = ('numLasersX', 'numLasersY', 'boxSideX', 'boxSideY')
+ALL_STAT_PARAMS = ('time', 'dist_total', 'dist_amb', 'velocity',
+                   'rearing_n', 'rearing_time')
 DEFAULT_SETTINGS = {
     # File parameters:
     'dirs': dict.fromkeys(DEFAULT_FOLDER_TYPES),
@@ -35,7 +35,7 @@ DEFAULT_SETTINGS = {
     'boxSideY': 40.,
 
     # Statistics parameters
-    'statParams': ALL_STAT_PARAMS,
+    'statParams': list(ALL_STAT_PARAMS),
 
     #TODO Add to interface
     # Analysis parameters
@@ -56,8 +56,7 @@ class Settings:
         self.params = self.loadRecentSettings()
         self.timeSettings = {'startSelected': 0, 'endSelected': None, 'period': None}
 
-#TODO QTabBar ?
-#https://doc.qt.io/qt-5/qtabwidget.html
+        self.createSettingsWidget()
 
     def loadRecentSettings(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -67,24 +66,9 @@ class Settings:
             with open(path, newline='') as file:
                 recentSettings = json.load(file)
         else:
-            recentSettings = DEFAULT_SETTINGS
+            recentSettings = DEFAULT_SETTINGS.copy()
 
         return recentSettings
-
-    def openSettingsDialog(self):
-        print(__class__.__name__, inspect.currentframe().f_code.co_name)
-
-        self.settingsDialog = self.SettingsDialog(self.window, self.params)
-        newSettings = self.settingsDialog.show()
-        if newSettings:
-            newSettings['statParams'].sort(key = lambda i: ALL_STAT_PARAMS.index(i))
-            self.params.update(newSettings)
-            if self.settingsDialog.fieldParameterChanged:
-                self.window.analysis.file.deleteData()
-                self.window.analysis.file.hasDataFile = False
-                self.window.analysis.map.loadMap()
-            self.window.analysis.table.fillTable()
-            self.saveRecentSettings()
 
     def saveRecentSettings(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -93,236 +77,279 @@ class Settings:
         with open(path, 'w+', newline='') as file:
             json.dump(self.params, file, indent='\t')
 
+    def createSettingsWidget(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-    class SettingsDialog(QDialog):
-        def __init__(self, window, settings):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        self.settingsWidget = QWidget()
+        outerLayout = QHBoxLayout(self.settingsWidget)
 
-            super().__init__(window)
+        # Left selector: list of settings subsections
+        selector = QListWidget()
+        selector.setFixedWidth(120)
 
-            self.tempSettings = copy.deepcopy(settings)
+        # Right: stacked pages, one page per settings subsection
+        pages = QStackedWidget()
 
-            self.fieldParameterChanged = False
+        # Create pages using existing group-creation helpers
+        page_files = QWidget()
+        files_layout = QGridLayout(page_files)
+        files_layout.addWidget(self.createFileGroup(), 0, 0)
+        files_layout.setRowStretch(1, 1)
+        files_layout.setColumnStretch(1, 1)
 
-            self.setWindowTitle('Settings')
+        page_field = QWidget()
+        field_layout = QGridLayout(page_field)
+        field_layout.addWidget(self.createFieldParametersGroup(), 0, 0)
+        field_layout.setRowStretch(1, 1)
+        field_layout.setColumnStretch(1, 1)
 
-            dialogButtons = (QDialogButtonBox.StandardButton.Save |
-                             QDialogButtonBox.StandardButton.Cancel)
-            self.buttonBox = QDialogButtonBox(dialogButtons)
-            self.buttonBox.accepted.connect(self.accept)
-            self.buttonBox.rejected.connect(self.reject)
+        page_stats = QWidget()
+        stats_layout = QGridLayout(page_stats)
+        stats_layout.addWidget(self.createStatisticsGroup(), 0, 0)
+        stats_layout.setRowStretch(1, 1)
+        stats_layout.setColumnStretch(1, 1)
 
-            self.layout = QVBoxLayout(self)
-            self.layout.addWidget(self.createFileGroup())
-            self.layout.addWidget(self.createFieldParametersGroup())
-            self.layout.addWidget(self.createStatisticsGroup())
-            self.layout.addWidget(self.createOutputFormatGroup())
+        page_output = QWidget()
+        output_layout = QGridLayout(page_output)
+        output_layout.addWidget(self.createOutputFormatGroup(), 0, 0)
+        output_layout.setRowStretch(1, 1)
+        output_layout.setColumnStretch(1, 1)
 
-            self.layout.addWidget(self.buttonBox)
+        pages.addWidget(page_files)
+        pages.addWidget(page_field)
+        pages.addWidget(page_stats)
+        pages.addWidget(page_output)
 
-        def show(self):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        # Populate selector with subsection captions
+        for caption in ('Default folders',
+                        'Field parameters',
+                        'Output statistics',
+                        'Output format'):
+            item = QListWidgetItem(caption)
+            item.setSizeHint(QSize(120, 25))
+            selector.addItem(item)
 
-            if self.exec():
-                return copy.deepcopy(self.tempSettings)
-            else:
-                self.fieldParameterChanged = False
+        # Connect selector to stacked pages
+        selector.currentRowChanged.connect(pages.setCurrentIndex)
 
-        def createFileGroup(self):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        # Set initial page
+        selector.setCurrentRow(0)
+        pages.setCurrentIndex(0)
 
-            fileGroup = QGroupBox('Default file locations')
-            fileGroupLayout = QGridLayout(fileGroup)
+        # Assemble layouts: left selector + right pages
+        outerLayout.addWidget(selector)
+        outerLayout.addWidget(pages)
 
-            folders = DEFAULT_FOLDER_TYPES
-            items = ['caption', 'label', 'lineEdit', 'button', 'dialog']
-            self.folderItems = pd.DataFrame(index=folders, columns=items)
+    def createFileGroup(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            self.folderItems.loc[:, 'caption'] = [
-                'Location of input raw data files:',
-                'Location of saved parameters:',
-                'Location of output statistics:',
-                'Location of output map image:'
-                ]
+        fileGroup = QWidget()
+        fileGroupLayout = QGridLayout(fileGroup)
 
-            for folder in folders:
-                # Create label
-                self.folderItems.loc[folder, 'label'] = QLabel(
-                    self.folderItems.loc[folder, 'caption'])
-                # Create LineEdit to write default folders path
-                self.folderItems.loc[folder, 'lineEdit'] = QLineEdit()
-                self.folderItems.loc[folder, 'lineEdit'].setFixedWidth(300)
-                self.folderItems.loc[folder, 'lineEdit'].setText(
-                    self.tempSettings['dirs'][folder])
-                # Create buttons to select default folders
-                self.folderItems.loc[folder, 'button'] = QPushButton('...')
-                self.folderItems.loc[folder, 'button'].setFixedWidth(20)
-                # Create dialog for folder selection
-                self.folderItems.loc[folder, 'dialog'] = QFileDialog()
+        folders = DEFAULT_FOLDER_TYPES
+        captions = [
+            'Location of input raw data files:',
+            'Location of saved parameters:',
+            'Location of output statistics:',
+            'Location of output map image:'
+            ]
+        self.folderItems = {}
 
-                # Set signals of LineEdit and button
-                self.folderItems.loc[folder, 'lineEdit'].editingFinished.connect(
-                    lambda folder_=folder:
-                        self.tempSettings['dirs'].update(
-                            {folder_:
-                             self.folderItems.loc[folder_, 'lineEdit'].text()}))
-                self.folderItems.loc[folder, 'button'].clicked.connect(
-                    lambda _checked, folder_=folder:
-                        self.tempSettings['dirs'].update(
-                            {folder_: self.selectFolder(folder_)}))
+        for i, folder in enumerate(folders):
+            self.folderItems[folder] = {}
 
-                # Add created widgets to fileGroupLayout
-                lineNum = 2 * self.folderItems.index.get_loc(folder)
-                fileGroupLayout.addWidget(self.folderItems.loc[folder, 'label'],
-                                          lineNum, 0)
-                fileGroupLayout.addWidget(self.folderItems.loc[folder, 'lineEdit'],
-                                          lineNum + 1, 0)
-                fileGroupLayout.addWidget(self.folderItems.loc[folder, 'button'],
-                                          lineNum + 1, 1)
+            # Set caption
+            self.folderItems[folder]['caption'] = captions[i]
 
-            return fileGroup
+            # Create label
+            self.folderItems[folder]['label'] = QLabel(
+                self.folderItems[folder]['caption'])
 
-        def selectFolder(self, folder):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+            # Create LineEdit to write default folders path
+            le = QLineEdit()
+            le.setFixedWidth(300)
+            if self.params['dirs'].get(folder):
+                le.setText(self.params['dirs'][folder])
+            self.folderItems[folder]['lineEdit'] = le
 
-            folderName = self.folderItems.loc[folder, 'dialog'].getExistingDirectory(
-                parent=self,
-                caption=self.folderItems.loc[folder, 'caption'],
-                directory=self.tempSettings['dirs'][folder]
-                )
-            if folderName:
-                self.tempSettings['dirs'][folder] = folderName
-                self.folderItems.loc[folder, 'lineEdit'].setText(folderName)
+            # Create buttons to select default folders
+            btn = QPushButton('...')
+            btn.setFixedWidth(20)
+            self.folderItems[folder]['button'] = btn
 
-            return folderName
+            # Set signals of LineEdit and button: update settings immediately
+            le.editingFinished.connect(lambda folder_=folder, le_=le:
+                self.params['dirs'].update({folder_: le_.text()}))
+            btn.clicked.connect(lambda _checked=False, folder_=folder, le_=le:
+                le_.setText(self.selectFolder(folder_)))
 
-        def createFieldParametersGroup(self):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+            # Add created widgets to fileGroupLayout
+            lineNum = 2 * i
+            fileGroupLayout.addWidget(self.folderItems[folder]['label'],
+                                      lineNum, 0)
+            fileGroupLayout.addWidget(self.folderItems[folder]['lineEdit'],
+                                      lineNum + 1, 0)
+            fileGroupLayout.addWidget(self.folderItems[folder]['button'],
+                                      lineNum + 1, 1)
 
-            fieldParametersGroup = QGroupBox('Field parameters')
-            fieldParametersGroupLayout = QGridLayout(fieldParametersGroup)
+        return fileGroup
 
-            numLasersXLabel = QLabel('Number of beams by horizontal axis')
-            numLasersX = QSpinBox()
-            numLasersX.setRange(1, 999) #TODO Test 1
-            numLasersX.setValue(self.tempSettings['numLasersX'])
+    def selectFolder(self, folder):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            numLasersYLabel = QLabel('Number of beams by vertical axis')
-            numLasersY = QSpinBox()
-            numLasersY.setRange(1, 999)
-            numLasersY.setValue(self.tempSettings['numLasersY'])
+        # Check that the default folder is provided and exists
+        if (self.params['dirs'][folder] and
+            os.path.isdir(self.params['dirs'][folder])):
+            directory = self.params['dirs'][folder]
+        else:
+            directory = None
 
-            boxSideXLabel = QLabel('Horizontal field size (cm)')
-            boxSideX = QDoubleSpinBox()
-            boxSideX.setRange(1., 999.)
-            boxSideX.setDecimals(1)
-            boxSideX.setSuffix(' cm')
-            boxSideX.setValue(self.tempSettings['boxSideX'])
+        folderName = QFileDialog.getExistingDirectory(
+            parent=self.window,
+            caption=self.folderItems[folder]['caption'],
+            directory=directory,
+            # options=QFileDialog.Option.ShowDirsOnly
+        )
+        if folderName:
+            self.params['dirs'][folder] = folderName
 
-            boxSideYLabel = QLabel('Vertical field size (cm)')
-            boxSideY = QDoubleSpinBox()
-            boxSideY.setRange(1., 999.)
-            boxSideY.setDecimals(1)
-            boxSideY.setSuffix(' cm')
-            boxSideY.setValue(self.tempSettings['boxSideY'])
+        return self.params['dirs'][folder]
 
-            numLasersX.valueChanged.connect(lambda val:
-                self.updateFieldParameter('numLasersX', val))
-            numLasersY.valueChanged.connect(lambda val:
-                self.updateFieldParameter('numLasersY', val))
-            boxSideX.valueChanged.connect(lambda val:
-                self.updateFieldParameter('boxSideX', val))
-            boxSideY.valueChanged.connect(lambda val:
-                self.updateFieldParameter('boxSideY', val))
+    def createFieldParametersGroup(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            fieldParametersGroupLayout.addWidget(numLasersXLabel, 0, 0)
-            fieldParametersGroupLayout.addWidget(numLasersX, 0, 1)
-            fieldParametersGroupLayout.addWidget(numLasersYLabel, 1, 0)
-            fieldParametersGroupLayout.addWidget(numLasersY, 1, 1)
-            fieldParametersGroupLayout.addWidget(boxSideXLabel, 2, 0)
-            fieldParametersGroupLayout.addWidget(boxSideX, 2, 1)
-            fieldParametersGroupLayout.addWidget(boxSideYLabel, 3, 0)
-            fieldParametersGroupLayout.addWidget(boxSideY, 3, 1)
+        fieldParametersGroup = QWidget()
+        fieldParametersGroupLayout = QGridLayout(fieldParametersGroup)
 
-            return fieldParametersGroup
+        numLasersXLabel = QLabel('Number of beams by horizontal axis')
+        numLasersX = QSpinBox()
+        numLasersX.setRange(1, 999) #TODO Test 1
+        numLasersX.setValue(self.params['numLasersX'])
 
-        def updateFieldParameter(self, parameter, value):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        numLasersYLabel = QLabel('Number of beams by vertical axis')
+        numLasersY = QSpinBox()
+        numLasersY.setRange(1, 999)
+        numLasersY.setValue(self.params['numLasersY'])
 
-            self.tempSettings.update({parameter: value})
-            self.fieldParameterChanged = True
+        boxSideXLabel = QLabel('Horizontal field size (cm)')
+        boxSideX = QDoubleSpinBox()
+        boxSideX.setRange(1., 999.)
+        boxSideX.setDecimals(1)
+        boxSideX.setSuffix(' cm')
+        boxSideX.setValue(self.params['boxSideX'])
 
-        def createStatisticsGroup(self):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        boxSideYLabel = QLabel('Vertical field size (cm)')
+        boxSideY = QDoubleSpinBox()
+        boxSideY.setRange(1., 999.)
+        boxSideY.setDecimals(1)
+        boxSideY.setSuffix(' cm')
+        boxSideY.setValue(self.params['boxSideY'])
 
-            statisticsGroup = QGroupBox('Output statistics')
-            statisticsGroupLayout = QVBoxLayout(statisticsGroup)
+        # Update field parameters on change
+        numLasersX.valueChanged.connect(lambda val:
+            self.updateFieldParameter('numLasersX', val))
+        numLasersY.valueChanged.connect(lambda val:
+            self.updateFieldParameter('numLasersY', val))
+        boxSideX.valueChanged.connect(lambda val:
+            self.updateFieldParameter('boxSideX', val))
+        boxSideY.valueChanged.connect(lambda val:
+            self.updateFieldParameter('boxSideY', val))
 
-            stats = ALL_STAT_PARAMS
-            items = ['caption', 'checkBox']
-            statItems = pd.DataFrame(index=stats, columns=items)
+        fieldParametersGroupLayout.addWidget(numLasersXLabel, 0, 0)
+        fieldParametersGroupLayout.addWidget(numLasersX, 0, 1)
+        fieldParametersGroupLayout.addWidget(numLasersYLabel, 1, 0)
+        fieldParametersGroupLayout.addWidget(numLasersY, 1, 1)
+        fieldParametersGroupLayout.addWidget(boxSideXLabel, 2, 0)
+        fieldParametersGroupLayout.addWidget(boxSideX, 2, 1)
+        fieldParametersGroupLayout.addWidget(boxSideYLabel, 3, 0)
+        fieldParametersGroupLayout.addWidget(boxSideY, 3, 1)
 
-            statItems.loc[:, 'caption'] = [
-                'Time',
-                'Distance-total',
-                'Distance-ambulatory',
-                'Velocity',
-                'Rearings number',
-                'Rearings time'
-                ]
+        return fieldParametersGroup
 
-            for stat in stats:
-                statItems.loc[stat, 'checkBox'] = QCheckBox(
-                    statItems.loc[stat, 'caption'])
-                statItems.loc[stat, 'checkBox'].setChecked(
-                    stat in self.tempSettings['statParams'])
+    def updateFieldParameter(self, parameter, value):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-                statItems.loc[stat, 'checkBox'].toggled.connect(
-                    lambda checked, stat_=stat:
-                    self.tempSettings['statParams'].append(stat_) if checked
-                    else self.tempSettings['statParams'].remove(stat_))
+        # Apply field parameter and reload related objects
+        self.params.update({parameter: value})
 
-                statisticsGroupLayout.addWidget(statItems.loc[stat, 'checkBox'])
+        # When field params changed, drop data, reload map and table
+        self.window.analysis.file.hasDataFile = False
+        self.window.analysis.file.deleteData()
+        self.window.analysis.map.loadMap()
+        self.window.analysis.table.fillTable()
 
-            # TEMP: unscheck and inactivate 'Distance-ambulatory'
-            statItems.loc['dist_amb', 'checkBox'].setChecked(False)
-            statItems.loc['dist_amb', 'checkBox'].setDisabled(True)
+    def createStatisticsGroup(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            return statisticsGroup
+        statisticsGroup = QWidget()
+        statisticsGroupLayout = QVBoxLayout(statisticsGroup)
 
-        #??? Just trust some locale?
-        def createOutputFormatGroup(self):
-            print(__class__.__name__, inspect.currentframe().f_code.co_name)
+        stats = ALL_STAT_PARAMS
+        statCaptions = [
+            'Time',
+            'Distance-total',
+            'Distance-ambulatory',
+            'Velocity',
+            'Rearings number',
+            'Rearings time'
+            ]
+        statCheckBoxes = {}
 
-            outputFormatGroup = QGroupBox('Output format')
-            outputFormatGroupLayout = QGridLayout(outputFormatGroup)
+        for stat, caption in zip(stats, statCaptions, strict=False):
+            cb = QCheckBox(caption)
+            cb.setChecked(stat in self.params['statParams'])
+            # Toggle stat: add/remove
+            cb.toggled.connect(lambda checked, stat_=stat:
+                self.toggleStat(checked, stat_))
+            statisticsGroupLayout.addWidget(cb)
+            statCheckBoxes[stat] = cb
 
-            separatorLabel = QLabel('Output separator')
-            separator = QLineEdit()
-            separator.setMaxLength(1)
-            separator.setFixedWidth(20)
-            separator.setText(self.tempSettings['separator'])
+        # TEMP: unscheck and inactivate 'Distance-ambulatory'
+        with QSignalBlocker(statCheckBoxes['dist_amb']):
+            statCheckBoxes['dist_amb'].setChecked(False)
+        statCheckBoxes['dist_amb'].setDisabled(True)
+        if 'dist_amb' in self.params['statParams']:
+            self.params['statParams'].remove('dist_amb')
 
-            decimalLabel = QLabel('Output decimal point')
-            decimal = QLineEdit()
-            decimal.setMaxLength(1)
-            decimal.setFixedWidth(20)
-            decimal.setText(self.tempSettings['decimal'])
+        return statisticsGroup
 
-            separator.textEdited.connect(lambda val:
-                self.tempSettings.update({'separator': val}))
-            decimal.textEdited.connect(lambda val:
-                self.tempSettings.update({'decimal': val}))
+    def toggleStat(self, checked, stat):
+        # Add if checked
+        if checked and stat not in self.params['statParams']:
+            self.params['statParams'].append(stat)
+        # Remove if unchecked
+        elif (not checked) and stat in self.params['statParams']:
+            self.params['statParams'].remove(stat)
+        # Keep ordering stable
+        self.params['statParams'].sort(key=lambda i: ALL_STAT_PARAMS.index(i))
+        self.window.analysis.table.fillTable()
 
-            outputFormatGroupLayout.addWidget(separatorLabel, 0, 0)
-            outputFormatGroupLayout.addWidget(separator, 0, 1)
-            outputFormatGroupLayout.addWidget(decimalLabel, 1, 0)
-            outputFormatGroupLayout.addWidget(decimal, 1, 1)
+    def createOutputFormatGroup(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-            return outputFormatGroup
+        outputFormatGroup = QWidget()
+        outputFormatGroupLayout = QGridLayout(outputFormatGroup)
 
-        def keyPressEvent(self, event):
-            if event.matches(QKeySequence.StandardKey.Cancel):
-                self.reject()
-            else:
-                event.ignore()
+        separatorLabel = QLabel('Output separator')
+        separator = QLineEdit()
+        separator.setMaxLength(1)
+        separator.setFixedWidth(20)
+        separator.setText(self.params.get('separator', ';'))
+
+        decimalLabel = QLabel('Output decimal point')
+        decimal = QLineEdit()
+        decimal.setMaxLength(1)
+        decimal.setFixedWidth(20)
+        decimal.setText(self.params.get('decimal', ','))
+
+        separator.textEdited.connect(lambda val:
+            self.params.update({'separator': val}))
+        decimal.textEdited.connect(lambda val:
+            self.params.update({'decimal': val}))
+
+        outputFormatGroupLayout.addWidget(separatorLabel, 0, 0)
+        outputFormatGroupLayout.addWidget(separator, 0, 1)
+        outputFormatGroupLayout.addWidget(decimalLabel, 1, 0)
+        outputFormatGroupLayout.addWidget(decimal, 1, 1)
+
+        return outputFormatGroup
