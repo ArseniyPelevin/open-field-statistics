@@ -145,12 +145,13 @@ class TableView(QTableView):
                         )
                 )
 
-    def fillTable(self):
+    def fillTable(self, data=None):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         ''' Fill table with statistics '''
 
-        data = self.analysis.stat.get_data()
+        if data is None:
+            data = self.analysis.stat.get_data()
         data = self.renameStatisticsHeaders(data)
         self.model.updateData(data)
 

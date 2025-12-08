@@ -192,7 +192,7 @@ class File:
         loadDataStatus = self.analysis.time.checkDataToTimeParams(singleAnalysis)
 
         # Get statistics
-        self.analysis.stat.get_data()
+        data = self.analysis.stat.get_data()
 
         if singleAnalysis:
             # Update path on map
@@ -203,8 +203,8 @@ class File:
             # Load time widgets
             self.analysis.time.loadTimeWidgets()
 
-            # Fill the table
-            self.analysis.table.fillTable()
+            # Fill the table with data
+            self.analysis.table.fillTable(data)
 
             # After raw data were loaded, allow saving output data
             self.fileItems['saveData']['action'].setEnabled(True)
