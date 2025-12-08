@@ -177,15 +177,20 @@ class TimeParameters:
 
         ''' Update time widgets based on loaded raw data '''
 
-        self.startSelectedLine.setRange(0., self.totalTime)
-        self.startSelectedLine.setValue(self.timeParams['startSelected'])
-        self.endSelectedLine.setRange(0., self.totalTime)
-        self.endSelectedLine.setValue(self.timeParams['endSelected'])
-        self.periodLine.setRange(1., self.totalTime)
-        self.periodLine.setValue(self.timeParams['period'])
+        # Safety if some time parameters are None
+        _timeParams = self.timeParams.copy()
+        for k, v in _timeParams.items():
+            if v is None:
+                _timeParams[k] = 0
 
-        self.selectedTime = round(self.timeParams['endSelected']
-                                  - self.timeParams['startSelected'], 1)
+        self.startSelectedLine.setRange(0., self.totalTime)
+        self.startSelectedLine.setValue(_timeParams['startSelected'])
+        self.endSelectedLine.setRange(0., self.totalTime)
+        self.endSelectedLine.setValue(_timeParams['endSelected'])
+        self.periodLine.setRange(1., self.totalTime)
+        self.periodLine.setValue(_timeParams['period'])
+        self.selectedTime = round(_timeParams['endSelected']
+                                  - _timeParams['startSelected'], 1)
         self.selectedTimeLabel.setText(f'Selected time: {self.selectedTime} seconds')
 
         sliderStep = 0.1   # Step of selected time range slider in seconds
@@ -193,8 +198,8 @@ class TimeParameters:
         with QSignalBlocker(self.timeRangeSlider):
             self.timeRangeSlider.setRange(0, self.totalTime / sliderStep)
             self.timeRangeSlider.setValue(
-                [self.timeParams['startSelected'] / sliderStep,
-                 self.timeParams['endSelected'] / sliderStep])
+                [_timeParams['startSelected'] / sliderStep,
+                 _timeParams['endSelected'] / sliderStep])
 
         if enableTime:
             self.timeGroup.setEnabled(True)
