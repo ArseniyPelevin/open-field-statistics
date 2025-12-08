@@ -1,19 +1,27 @@
-import os
 import inspect
-import pandas as pd
+import os
 
-from PyQt6.QtWidgets import (
-    QVBoxLayout, QHBoxLayout, QGridLayout, QSpacerItem,
-    QWidget, QLabel, QScrollArea, QPushButton, QLineEdit, QPlainTextEdit, QMessageBox
-)
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QAction
-
-from file_menu import File
 from data_processing import DataProcessing
 from field_map import MapWidget
-from time_parameters import TimeParameters
+from file_menu import File
 from output_table import TableView
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QAction
+from PyQt6.QtWidgets import (
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSpacerItem,
+    QVBoxLayout,
+    QWidget,
+)
+from time_parameters import TimeParameters
+
 
 class Analysis:
     def __init__(self, window):
@@ -251,7 +259,7 @@ class Analysis:
 
         if hasWarning:
             QMessageBox.warning(self.window, 'Incomplete time',
-                'Some data files provide time that is shorter ' +
-                'than processing parameters (see completion status).\n\n' +
-                'Statistics for those files were still saved, ' +
+                'Some data files provide time that is shorter '
+                'than processing parameters (see completion status).\n\n'
+                'Statistics for those files were still saved, '
                 'but their time or periods may differ from what you expected.')

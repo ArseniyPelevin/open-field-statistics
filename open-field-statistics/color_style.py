@@ -1,12 +1,7 @@
 import numpy as np
 
-from PyQt6.QtWidgets import QStyledItemDelegate
-from PyQt6.QtGui import QColor, QPalette
-from PyQt6.QtCore import Qt
 
-import superqt
-
-class ColorStyle():
+class ColorStyle:
     def overlap(bg, fg):
         bga = 120 / 255  # Empirical alpha values
         fga = 80 / 255

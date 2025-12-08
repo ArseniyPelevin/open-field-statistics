@@ -1,10 +1,9 @@
 import inspect
 
-from PyQt6.QtWidgets import QTableView, QHeaderView, QAbstractItemView
-from PyQt6.QtCore import Qt, QAbstractTableModel
-from PyQt6.QtGui import QColor
-
 from color_style import ColorStyle
+from PyQt6.QtCore import QAbstractTableModel, Qt
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 
 class TableModel(QAbstractTableModel):
@@ -12,7 +11,7 @@ class TableModel(QAbstractTableModel):
     def __init__(self, data, window):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        super(TableModel, self).__init__()
+        super().__init__()
 
         self._data = data
         self.window = window
@@ -97,7 +96,8 @@ class TableView(QTableView):
         # self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
         # Set table headers
-        self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents)
 
         self.setStyleSheet(ColorStyle.tableStyleSheet)
 

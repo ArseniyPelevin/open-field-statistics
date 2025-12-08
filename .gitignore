@@ -7,5 +7,6 @@ temp/
 *.png
 recent_settings.*
 MANIFEST
+pyproject.toml
 
 

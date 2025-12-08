@@ -1,16 +1,15 @@
-import sys
 import inspect
+import sys
 
-from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QStyleFactory,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QStackedLayout, QSpacerItem,
-    QWidget, QLabel, QStackedWidget
-)
-from PyQt6.QtGui import QIcon, QAction
-
-from recording import Recording
 from analysis import Analysis
 from app_info import Info
+from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QStackedWidget,
+    QStyleFactory,
+)
 from settings import Settings
 
 

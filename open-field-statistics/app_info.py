@@ -1,24 +1,6 @@
-import numpy as np
-import math as m
 import inspect
 
-from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QFileDialog, QToolTip,
-    QLabel, QLineEdit, QPushButton, QButtonGroup, QSpacerItem,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QStackedLayout,
-    QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-    QStyleFactory,
-    QDialog, QDialogButtonBox
-)
-from PyQt6.QtCore import (
-    Qt, QSize, pyqtSlot, QEvent, QPointF, QVariantAnimation, QRegularExpression
-    )
-from PyQt6.QtGui import (
-    QFontMetrics, QIcon,
-    QPen, QPixmap, QPainter, QColor, QPalette, QRegularExpressionValidator
-)
-
-from superqt import QRangeSlider
+from PyQt6.QtWidgets import QDialog, QLabel, QVBoxLayout
 
 
 class Info(QDialog):

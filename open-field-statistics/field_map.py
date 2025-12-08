@@ -1,22 +1,24 @@
-import os
 import inspect
+import os
+
 import numpy as np
 import pandas as pd
-
-from PyQt6.QtWidgets import (
-    QWidget, QLabel, QPushButton, QComboBox,
-    QButtonGroup, QVBoxLayout, QHBoxLayout, QGridLayout, QStackedLayout,
-    QRubberBand
-)
-from PyQt6.QtCore import (
-    Qt, pyqtSlot, QPoint, QPointF, QRect, QLineF, QSignalBlocker
-    )
-from PyQt6.QtGui import (
-    QIcon, QPixmap, QImage, QPainter, QPen, QColor, QPolygonF
-)
-from PyQt6 import sip
-
 from color_style import ColorStyle
+from PyQt6 import sip
+from PyQt6.QtCore import QLineF, QPoint, QPointF, QRect, QSignalBlocker, Qt, pyqtSlot
+from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap, QPolygonF
+from PyQt6.QtWidgets import (
+    QButtonGroup,
+    QComboBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QRubberBand,
+    QStackedLayout,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class MapWidget(QLabel):
@@ -282,8 +284,7 @@ class MapWidget(QLabel):
         # Clear selected area buffer
         self.bufferZoneCoord[...] = 0
 
-        for i in range(numNewZones):
-            self.numZones += 1
+        self.numZones += numNewZones
 
         # Uncheck all map buttons, update table
         self.updateZoneNumber()
@@ -399,8 +400,7 @@ class MapWidget(QLabel):
                                   self.defineSquareMapButtons]
 
         # Make dict to index through QButtonGroup and QStackedLayout
-        self.areaBtnIdx = {i: k for i, k
-                           in enumerate(self.customAreas + self.predefinedAreas)}
+        self.areaBtnIdx = dict(enumerate(self.customAreas + self.predefinedAreas))
 
     def createMapButtons(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -520,7 +520,8 @@ class MapWidget(QLabel):
 
             # Apply mask
             squareMapButtons[s].setMask(pixmap.scaled(
-                squareMapButtons[s].size(), Qt.AspectRatioMode.IgnoreAspectRatio).mask())
+                squareMapButtons[s].size(),
+                Qt.AspectRatioMode.IgnoreAspectRatio).mask())
 
             squareMapLayout.addWidget(squareMapButtons[s], 0, 0)
             squareMapButtons[s].toggled.connect(

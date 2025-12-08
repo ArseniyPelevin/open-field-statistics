@@ -1,14 +1,19 @@
-import os
 import copy
-import json
 import inspect
-
-from PyQt6.QtWidgets import (QFileDialog, QMessageBox, QMenu, QWidget,
-                             QLabel, QPushButton)
-from PyQt6.QtCore import Qt, QPoint
-from PyQt6.QtGui import QFontMetrics, QAction
+import json
+import os
 
 import data_processing as stats
+from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtGui import QAction, QFontMetrics
+from PyQt6.QtWidgets import (
+    QFileDialog,
+    QLabel,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+)
+
 
 class File:
     def __init__(self, analysis):
@@ -49,12 +54,24 @@ class File:
     def setFileMenu(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        files = ['loadData', 'loadParams', 'saveData', 'saveParams', 'saveMap']
-        captions = ['Load raw data', 'Load parameters', 'Save statistics', 'Save parameters', 'Save map as image']
-        slots = [self.loadData, self.loadParams, self.saveData, self.saveParams, self.saveMap]
+        files = ['loadData',
+                 'loadParams',
+                 'saveData',
+                 'saveParams',
+                 'saveMap']
+        captions = ['Load raw data',
+                    'Load parameters',
+                    'Save statistics',
+                    'Save parameters',
+                    'Save map as image']
+        slots = [self.loadData,
+                 self.loadParams,
+                 self.saveData,
+                 self.saveParams,
+                 self.saveMap]
         self.fileItems = {}
 
-        for file, caption, slot in zip(files, captions, slots):
+        for file, caption, slot in zip(files, captions, slots, strict=False):
             self.fileItems[file] = {}
             self.fileItems[file]['caption'] = caption
             self.fileItems[file]['slot'] = slot
@@ -203,17 +220,17 @@ class File:
 
         file = os.path.basename(file)
         warningMessage = (f'Raw data in the file {file}\ndo not correspond to the '
-                          + 'field parameters specified:\n\n')
+                           'field parameters specified:\n\n')
         if maxX:
             warningMessage += (
                 'Number of beams by the horizontal (X) axis'
-                + f' is set to {self.params["numLasersX"]},\n'
-                + f'but the loaded raw data contain X values up to {maxX}.\n\n')
+                 f' is set to {self.params["numLasersX"]},\n'
+                 f'but the loaded raw data contain X values up to {maxX}.\n\n')
         if maxY:
             warningMessage += (
                 'Number of beams by the vertical (Y) axis'
-                + f' is set to {self.params["numLasersY"]},\n'
-                + f'but the loaded raw data contain Y values up to {maxY}.\n\n')
+                 f' is set to {self.params["numLasersY"]},\n'
+                 f'but the loaded raw data contain Y values up to {maxY}.\n\n')
         warningMessage += 'Change beam parameters or load another raw data file.'
 
         QMessageBox.critical(self.window, 'Incorrect raw data', warningMessage)
@@ -222,7 +239,7 @@ class File:
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         metrix = QFontMetrics(self.fileNameLabel.font())
-        width = self.fileNameLabel.width() - 2;
+        width = self.fileNameLabel.width() - 2
         clippedDataFileName = metrix.elidedText(loadDataFile,
                                                 Qt.TextElideMode.ElideMiddle, width)
         self.fileNameLabel.setText(clippedDataFileName)
@@ -285,7 +302,7 @@ class File:
         # Update default folder
         self.params['dirs']['params'] = os.path.dirname(loadParamsFile)
 
-        with open(loadParamsFile, 'r', newline='') as file:
+        with open(loadParamsFile, newline='') as file:
             params = json.load(file)
 
         # Save old field params to check if they have changed

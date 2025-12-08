@@ -1,6 +1,7 @@
+import inspect
+
 import numpy as np
 import pandas as pd
-import inspect
 
 
 def load_source_data(file):
@@ -43,7 +44,7 @@ def format_timeseries(df):
                 )
     return df
 
-class DataProcessing():
+class DataProcessing:
     def __init__(self, analysis):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
@@ -104,18 +105,18 @@ class DataProcessing():
         absence_filter = 500 # self.params['absenceFilter']  # default 5.0 s
         self.params['resamplingInterval'] = 0.3
         self.resample = self.params['resamplingInterval'] # default 0.3 s
-            
+
         # Resample to specified "resample" parameter (default 0.3 s).
         # Aggregation function is 'mean' for all horizontal activity columns,
         # but it is 'any' for the vertical activity column
-        agg_funcs = {col: 'mean' for col in df.columns}
+        agg_funcs = dict.fromkeys(df.columns, 'mean')
         # agg_funcs['z'] = 'all' # 'any
         df = (df
               .resample(f'{self.resample}s', origin='start')
               .agg(agg_funcs)
             #   .ffill() # Will be forward filling later
               )
-      
+
         # Important to get total time after resampling
         self.analysis.time.totalTime = df.index[-1].total_seconds()
 
@@ -125,7 +126,7 @@ class DataProcessing():
         valid = df.loc[:, cols].notna().any(axis=1)
         df.loc[valid, cols] = df.loc[valid, cols].interpolate(method='linear',
                                                               limit_direction='both')
-        
+
         # Then interpolate short all-missing stretches up to limit
         # Divide limit by 2, because we are closing it from both sides (ffill and bfill)
         limit = int(absence_filter / self.resample / 2) # Limit in number of bins
@@ -133,16 +134,19 @@ class DataProcessing():
                                                       limit_direction='both')
 
 #!!! A workaround to skip ambulatory filter for now
-        df[['x1_amb', "x2_amb", 'y1_amb', 'y2_amb']] = df[['x1', 'x2', 'y1', 'y2']].copy()
+        df[['x1_amb', "x2_amb", 'y1_amb', 'y2_amb']] = df[['x1', 'x2', 'y1', 'y2']
+                                                          ].copy()
 
         # Change from original bottom-left coordinates to numpy and qt top-left
         df[['y1', 'y2', 'y1_amb', 'y2_amb']] = self.params['numLasersY'] - \
-                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1 
+                                               df[['y1', 'y2', 'y1_amb', 'y2_amb']] + 1
 
         for amb in ['', '_amb']:
             for xy in ['x', 'y']:
                 # Central point of the animal
-                df.loc[:, f'{xy}{amb}'] = df.loc[:, [f'{xy}1{amb}', f'{xy}2{amb}']].mean(axis=1)
+                df.loc[:, f'{xy}{amb}'] = (df
+                                           .loc[:, [f'{xy}1{amb}', f'{xy}2{amb}']]
+                                           .mean(axis=1))
 
                 # Lasers are indexed 1-16 and correspond to centers of cells
                 # Change to Euclidean coordinates
@@ -219,7 +223,7 @@ class DataProcessing():
         selected_time = np.round(end - start, 1)
         periods = zip(np.arange(0, selected_time, period),
                       np.append(np.arange(period, selected_time, period),
-                                selected_time))
+                                selected_time), strict=False)
         periods_index = []
         for left, right in periods:
             periods_index.append(f'{left}-{right}')
@@ -232,7 +236,7 @@ class DataProcessing():
         # Define zone of each timestamp
         # Zone is determined according to the ambulatory position
         self.df['zone'] = self.zoneCoord[self.df['y_amb'].astype(int),
-                                         self.df['x_amb'].astype(int)]            
+                                         self.df['x_amb'].astype(int)]
 
         grouper = pd.Grouper(level='time',
                              freq=period,

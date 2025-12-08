@@ -1,17 +1,24 @@
-import os
 import copy
-import json
 import inspect
+import json
+import os
+
 import pandas as pd
-
-from PyQt6.QtWidgets import (
-    QDialog, QFileDialog, QDialogButtonBox,
-    QLabel, QLineEdit, QPushButton,
-    QVBoxLayout, QGridLayout,
-    QGroupBox, QCheckBox, QSpinBox, QDoubleSpinBox, QComboBox
-)
 from PyQt6.QtGui import QKeySequence
-
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QGridLayout,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+)
 
 DEFAULT_FOLDER_TYPES = ['loadData', 'params', 'saveData', 'saveMap']
 FIELD_PARAMETERS = ['numLasersX', 'numLasersY', 'boxSideX', 'boxSideY']
@@ -19,7 +26,7 @@ ALL_STAT_PARAMS = ['time', 'dist_total', 'dist_amb', 'velocity',
                    'rearing_n', 'rearing_time']
 DEFAULT_SETTINGS = {
     # File parameters:
-    'dirs': {folder: None for folder in DEFAULT_FOLDER_TYPES},
+    'dirs': dict.fromkeys(DEFAULT_FOLDER_TYPES),
 
     # Field parameters:
     'numLasersX': 16,
@@ -41,7 +48,7 @@ DEFAULT_SETTINGS = {
     }
 
 
-class Settings():
+class Settings:
     def __init__(self, window):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
@@ -57,7 +64,7 @@ class Settings():
 
         if 'recent_settings.json' in os.listdir('temp'):
             path = os.path.join('temp', 'recent_settings.json')
-            with open(path, 'r', newline='') as file:
+            with open(path, newline='') as file:
                 recentSettings = json.load(file)
         else:
             recentSettings = DEFAULT_SETTINGS
@@ -99,7 +106,8 @@ class Settings():
 
             self.setWindowTitle('Settings')
 
-            dialogButtons = QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+            dialogButtons = (QDialogButtonBox.StandardButton.Save |
+                             QDialogButtonBox.StandardButton.Cancel)
             self.buttonBox = QDialogButtonBox(dialogButtons)
             self.buttonBox.accepted.connect(self.accept)
             self.buttonBox.rejected.connect(self.reject)

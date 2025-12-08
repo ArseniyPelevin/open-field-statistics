@@ -1,13 +1,17 @@
-import numpy as np
 import inspect
 
-from PyQt6.QtWidgets import (
-    QDoubleSpinBox, QAbstractSpinBox, QLabel, QToolTip,
-    QGroupBox, QHBoxLayout, QGridLayout,
-)
-from PyQt6.QtCore import Qt, QVariantAnimation, QSignalBlocker
+import numpy as np
+from PyQt6.QtCore import QSignalBlocker, Qt, QVariantAnimation
 from PyQt6.QtGui import QColor, QPalette
-
+from PyQt6.QtWidgets import (
+    QAbstractSpinBox,
+    QDoubleSpinBox,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QToolTip,
+)
 from superqt import QRangeSlider
 
 
@@ -51,7 +55,8 @@ class TimeParameters:
         self.startSelectedLine.setFixedWidth(60)
         self.startSelectedLine.setDecimals(1)
         self.startSelectedLine.setSuffix(' s')
-        self.startSelectedLine.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        self.startSelectedLine.setButtonSymbols(
+            QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.startSelectedLine.setCorrectionMode('min')
         self.startSelectedLine.setKeyboardTracking(False)
 
@@ -131,14 +136,15 @@ class TimeParameters:
                 self.timeParams['startSelected'] = 0
                 self.timeSettings['startSelected'] = 0
 
-            if self.timeSettings['endSelected'] == None or \
+            if self.timeSettings['endSelected'] is None or \
                 self.timeSettings['endSelected'] > self.totalTime:
                 self.timeParams['endSelected'] = self.totalTime
                 self.timeSettings['endSelected'] = None
 
-            self.selectedTime = self.timeParams['endSelected'] - self.timeParams['startSelected']
+            self.selectedTime = (self.timeParams['endSelected'] -
+                                 self.timeParams['startSelected'])
 
-            if self.timeSettings['period'] == None or \
+            if self.timeSettings['period'] is None or \
                 self.timeSettings['period'] > self.selectedTime:
                 self.timeParams['period'] = self.selectedTime
                 self.timeSettings['period'] = None
@@ -148,15 +154,16 @@ class TimeParameters:
                 return 'error', 'Total time is shorter than the selected start'
 
             warning = []
-            if self.timeSettings['endSelected'] == None:
+            if self.timeSettings['endSelected'] is None:
                 self.timeParams['endSelected'] = self.totalTime
             elif self.timeSettings['endSelected'] > self.totalTime:
                 self.timeParams['endSelected'] = self.totalTime
                 warning.append('Total time is shorter than the selected end.')
 
-            self.selectedTime = self.timeParams['endSelected'] - self.timeParams['startSelected']
+            self.selectedTime = (self.timeParams['endSelected'] -
+                                 self.timeParams['startSelected'])
 
-            if self.timeSettings['period'] == None:
+            if self.timeSettings['period'] is None:
                 self.timeParams['period'] = self.selectedTime
             elif self.timeSettings['period'] > self.selectedTime:
                 self.timeParams['period'] = self.selectedTime
@@ -195,7 +202,7 @@ class TimeParameters:
     def deleteTime(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.timeParams.update({key: 0 for key in self.timeParams})
+        self.timeParams.update(dict.fromkeys(self.timeParams, 0))
 
         self.startSelectedLine.setValue(self.timeParams['startSelected'])
         self.endSelectedLine.setValue(self.timeParams['endSelected'])
@@ -215,7 +222,7 @@ class TimeParameters:
         period = self.periodLine.value()
 
         errorMessage = ('Period should be in the range:\n'
-                        + f'1 s ≤ period < {self.selectedTime} s')
+                         f'1 s ≤ period < {self.selectedTime} s')
 
         if period > self.selectedTime:
                 self.errorWarning(self.periodLine, errorMessage)
@@ -229,7 +236,7 @@ class TimeParameters:
         start = self.startSelectedLine.value()
 
         errorMessage = ('Start time should be in the range:\n'
-                        + f"0 s ≤ start time < {self.timeParams['endSelected']} s")
+                         f"0 s ≤ start time < {self.timeParams['endSelected']} s")
 
         # Selected start > Selected end, back to initial value
         if start >= self.timeParams['endSelected']:
@@ -245,8 +252,8 @@ class TimeParameters:
         end = self.endSelectedLine.value()
 
         errorMessage = ('End time should be in the range:\n'
-                        + f"{self.timeParams['startSelected']} s < end time ≤ "
-                        + f"{self.totalTime} s")
+                         f"{self.timeParams['startSelected']} s < end time ≤ "
+                         f"{self.totalTime} s")
 
         # Selected end < Selected start, back to previous value
         if end <= self.timeParams['startSelected']:
