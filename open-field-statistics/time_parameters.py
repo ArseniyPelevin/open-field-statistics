@@ -353,7 +353,10 @@ class TimeParameters:
 
         self.periodLine.setValue(period)
         self.timeParams['period'] = period
-        self.timeSettings['period'] = period
+        if period == self.selectedTime:
+            self.timeSettings['period'] = None
+        else:
+            self.timeSettings['period'] = period
 
         self.analysis.table.fillTable()
 
