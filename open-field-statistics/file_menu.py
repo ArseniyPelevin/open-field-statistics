@@ -299,7 +299,7 @@ class File:
         if not loadParamsFile:
             loadParamsFile = self.selectParamsFile('load')
             # FileDialog was exited with cancel
-            if (not loadParamsFile or 
+            if (not loadParamsFile or
                 not os.path.isfile(loadParamsFile)):
                 return
 
@@ -440,11 +440,19 @@ class File:
         # but not as manually saved parameters
         params['settings'] = copy.deepcopy(
             {k: v for k, v in self.params.items() if k != 'dirs'})
-        params['zoneCoord'] = self.analysis.map.zoneCoord.tolist()
-        params['timeParams'] = self.analysis.time.timeParams.copy()
+        params['timeParams'] = self.window.settings.timeSettings.copy()
 
-        with open(saveParamsFile, 'w+', newline='') as file:
-            json.dump(params, file, indent='\t')
+        full = json.dumps(params, indent=2)
+
+        rows = self.analysis.map.zoneCoord.tolist()
+        rows_json = ',\n  '.join('  ' + json.dumps(r) for r in rows)
+        zone_block = '  "zoneCoord": [\n  ' + rows_json + '\n  ]'
+
+        out = full.rstrip()
+        out = out[:-1].rstrip() + ',\n' + zone_block + '\n}'
+
+        with open(saveParamsFile, 'w') as f:
+            f.write(out)
 
     def saveMap(self):
         pass  #TODO
