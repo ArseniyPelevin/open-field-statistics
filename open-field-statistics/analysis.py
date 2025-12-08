@@ -84,8 +84,8 @@ class Analysis:
                                       Qt.AlignmentFlag.AlignLeft)
         self.controlLayout.addWidget(self.map, 2, 1, 1, 1,
                                       Qt.AlignmentFlag.AlignLeft)
-        self.controlLayout.addWidget(self.map.mapModeBox, 3, 1, 1, 1,
-                                     Qt.AlignmentFlag.AlignRight)
+        # self.controlLayout.addWidget(self.map.mapModeBox, 3, 1, 1, 1,
+        #                              Qt.AlignmentFlag.AlignRight)
         # self.controlLayout.addLayout(self.map.mapControlLayout, 1, 0, 1, 2)
 
         self.controlLayout.addWidget(self.time.timeGroup, 4, 0, 1, 2,
