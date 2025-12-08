@@ -300,7 +300,8 @@ class File:
         if not loadParamsFile:
             loadParamsFile = self.selectParamsFile('load')
             # FileDialog was exited with cancel
-            if not loadParamsFile:
+            if (not loadParamsFile or 
+                not os.path.isfile(loadParamsFile)):
                 return
 
         # Update default folder
