@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -37,10 +38,10 @@ DEFAULT_SETTINGS = {
     # Statistics parameters
     'statParams': list(ALL_STAT_PARAMS),
 
-    #TODO Add to interface
     # Analysis parameters
-    'absenceFilter': 5.0,  # seconds
     'resamplingInterval': 0.3,
+    'absenceFilter': 1.0,  # seconds
+    'validityThreshold': 0.95,
 
     # Output parameters:
     'separator': ';',
@@ -85,7 +86,7 @@ class Settings:
 
         # Left selector: list of settings subsections
         selector = QListWidget()
-        selector.setFixedWidth(120)
+        selector.setFixedWidth(200)
 
         # Right: stacked pages, one page per settings subsection
         pages = QStackedWidget()
@@ -95,7 +96,6 @@ class Settings:
         files_layout = QGridLayout(page_files)
         files_layout.addWidget(self.createFileGroup(), 0, 0)
         files_layout.setRowStretch(1, 1)
-        files_layout.setColumnStretch(1, 1)
 
         page_field = QWidget()
         field_layout = QGridLayout(page_field)
@@ -103,28 +103,29 @@ class Settings:
         field_layout.setRowStretch(1, 1)
         field_layout.setColumnStretch(1, 1)
 
-        page_stats = QWidget()
-        stats_layout = QGridLayout(page_stats)
-        stats_layout.addWidget(self.createStatisticsGroup(), 0, 0)
-        stats_layout.setRowStretch(1, 1)
-        stats_layout.setColumnStretch(1, 1)
+        page_analysis = QWidget()
+        analysis_layout = QGridLayout(page_analysis)
+        analysis_layout.addWidget(self.createAnalysisGroup(), 0, 0)
+        analysis_layout.setRowStretch(1, 1)
+        analysis_layout.setColumnStretch(1, 1)
 
         page_output = QWidget()
         output_layout = QGridLayout(page_output)
-        output_layout.addWidget(self.createOutputFormatGroup(), 0, 0)
-        output_layout.setRowStretch(1, 1)
+        output_layout.addWidget(self.createStatisticsGroup(), 0, 0)
+        output_layout.addWidget(self.createOutputFormatGroup(), 1, 0)
+        output_layout.setRowStretch(2, 1)
         output_layout.setColumnStretch(1, 1)
 
         pages.addWidget(page_files)
         pages.addWidget(page_field)
-        pages.addWidget(page_stats)
+        pages.addWidget(page_analysis)
         pages.addWidget(page_output)
 
         # Populate selector with subsection captions
         for caption in ('Default folders',
                         'Field parameters',
-                        'Output statistics',
-                        'Output format'):
+                        'Analysis options',
+                        'Output parameters'):
             item = QListWidgetItem(caption)
             item.setSizeHint(QSize(120, 25))
             selector.addItem(item)
@@ -167,7 +168,6 @@ class Settings:
 
             # Create LineEdit to write default folders path
             le = QLineEdit()
-            le.setFixedWidth(300)
             if self.params['dirs'].get(folder):
                 le.setText(self.params['dirs'][folder])
             self.folderItems[folder]['lineEdit'] = le
@@ -207,8 +207,7 @@ class Settings:
         folderName = QFileDialog.getExistingDirectory(
             parent=self.window,
             caption=self.folderItems[folder]['caption'],
-            directory=directory,
-            # options=QFileDialog.Option.ShowDirsOnly
+            directory=directory
         )
         if folderName:
             self.params['dirs'][folder] = folderName
@@ -278,10 +277,55 @@ class Settings:
         self.window.analysis.map.loadMap()
         self.window.analysis.table.fillTable()
 
+    def createAnalysisGroup(self):
+        print(__class__.__name__, inspect.currentframe().f_code.co_name)
+
+        analysisGroup = QWidget()
+        analysisGroupLayout = QGridLayout(analysisGroup)
+
+        resamplingIntervalLabel = QLabel('Resampling interval (s)')
+        resamplingInterval = QDoubleSpinBox()
+        resamplingInterval.setRange(0.1, 1.)
+        resamplingInterval.setDecimals(2)
+        resamplingInterval.setSingleStep(0.1)
+        resamplingInterval.setSuffix(' s')
+        resamplingInterval.setValue(self.params['resamplingInterval'])
+
+        absenceFilterLabel = QLabel('Absence filter (s)')
+        absenceFilter = QDoubleSpinBox()
+        absenceFilter.setRange(0., 10.)
+        absenceFilter.setDecimals(1)
+        absenceFilter.setSingleStep(0.1)
+        absenceFilter.setSuffix(' s')
+        absenceFilter.setValue(self.params['absenceFilter'])
+
+        valisityThresholdLabel = QLabel('Data validity threshold')
+        valisityThreshold = QDoubleSpinBox()
+        valisityThreshold.setRange(0., 1.)
+        valisityThreshold.setDecimals(2)
+        valisityThreshold.setSingleStep(0.01)
+        valisityThreshold.setValue(self.params['validityThreshold'])
+
+        # Update analysis parameters on change
+        resamplingInterval.valueChanged.connect(lambda val:
+            self.params.update({'resamplingInterval': val}))
+        absenceFilter.valueChanged.connect(lambda val:
+            self.params.update({'absenceFilter': val}))
+        valisityThreshold.valueChanged.connect(lambda val:
+            self.params.update({'validityThreshold': val}))
+
+        analysisGroupLayout.addWidget(resamplingIntervalLabel, 0, 0)
+        analysisGroupLayout.addWidget(resamplingInterval, 0, 1)
+        analysisGroupLayout.addWidget(absenceFilterLabel, 1, 0)
+        analysisGroupLayout.addWidget(absenceFilter, 1, 1)
+        analysisGroupLayout.addWidget(valisityThresholdLabel, 2, 0)
+        analysisGroupLayout.addWidget(valisityThreshold, 2, 1)
+        return analysisGroup
+
     def createStatisticsGroup(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        statisticsGroup = QWidget()
+        statisticsGroup = QGroupBox('Output statistics')
         statisticsGroupLayout = QVBoxLayout(statisticsGroup)
 
         stats = ALL_STAT_PARAMS
@@ -327,7 +371,7 @@ class Settings:
     def createOutputFormatGroup(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        outputFormatGroup = QWidget()
+        outputFormatGroup = QGroupBox('Output format')
         outputFormatGroupLayout = QGridLayout(outputFormatGroup)
 
         separatorLabel = QLabel('Output separator')
