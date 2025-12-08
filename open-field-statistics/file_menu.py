@@ -428,7 +428,8 @@ class File:
         if not saveParamsFile:
             saveParamsFile = self.selectParamsFile('save')
             # FileDialog was exited with cancel
-            if not saveParamsFile:
+            if (not saveParamsFile or
+                not os.path.isfile(saveParamsFile)):
                 return
 
         # Update default folder
