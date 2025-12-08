@@ -91,6 +91,7 @@ class File:
         # Do not allow to save output data before raw data were loaded
         self.fileItems['saveData']['action'].setDisabled(True)
         self.fileItems['saveMap']['action'].setDisabled(True)
+
     def fileMenuEvent(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
@@ -100,8 +101,9 @@ class File:
     def selectSingleDataFile(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        # Check that the default folder exists
-        if os.path.isdir(self.params['dirs']['loadData']):
+        # Check that the default folder is provided and exists
+        if (self.params['dirs']['loadData'] and
+            os.path.isdir(self.params['dirs']['loadData'])):
             directory = self.params['dirs']['loadData']
         else:
             directory = None
@@ -127,8 +129,9 @@ class File:
         if not hasattr(self, 'multipleDataFiles'):
             self.multipleDataFiles = []
 
-        # Check that the default folder exists
-        if os.path.isdir(self.params['dirs']['loadData']):
+        # Check that the default folder is provided and exists
+        if (self.params['dirs']['loadData'] and
+            os.path.isdir(self.params['dirs']['loadData'])):
             directory = self.params['dirs']['loadData']
         else:
             directory = None
@@ -259,8 +262,9 @@ class File:
     def selectParamsFile(self, mode):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        # Check that the default folder exists
-        if os.path.isdir(self.params['dirs']['params']):
+        # Check that the default folder is provided and exists
+        if (self.params['dirs']['params'] and
+            os.path.isdir(self.params['dirs']['params'])):
             directory = self.params['dirs']['params']
         else:
             directory = None
@@ -357,8 +361,9 @@ class File:
         # Should settings be rewritten to become a widget of stacked layout
         # rather than a dialog, that function can probably be used
 
-        # Check that the default folder exists
-        if os.path.isdir(self.params['dirs']['saveData']):
+        # Check that the default folder is provided and exists
+        if (self.params['dirs']['saveData'] and
+            os.path.isdir(self.params['dirs']['saveData'])):
             directory = self.params['dirs']['saveData']
         else:
             directory = None
@@ -384,8 +389,9 @@ class File:
         loadDataFileName = os.path.splitext(
                                     os.path.basename(self.loadDataFile))[0]
 
-        # Check that the default folder exists
-        if os.path.isdir(self.params['dirs']['saveData']):
+        # Check that the default folder is provided and exists
+        if (self.params['dirs']['saveData'] and
+            os.path.isdir(self.params['dirs']['saveData'])):
             directory = self.params['dirs']['saveData']
         else:
             directory = ''
@@ -413,12 +419,11 @@ class File:
                                          sep=self.params['separator'],
                                          decimal=self.params['decimal'])
 
-
     def saveParams(self, saveParamsFile=None):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
         # File was not provided by sender
-        # (as it is if called from Settings.saveRecentSettings)
+        # (as if it is called from Settings.saveRecentSettings)
         if not saveParamsFile:
             saveParamsFile = self.selectParamsFile('save')
             # FileDialog was exited with cancel
