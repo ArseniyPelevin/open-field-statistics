@@ -143,7 +143,8 @@ class Analysis:
         self.outputFolderLine.setText(self.window.settings.params['dirs']['saveData'])
         self.outputFolderButton = QPushButton('Select')
         self.outputFolderButton.clicked.connect(
-            lambda: self.outputFolderLine.setText(self.file.selectSaveFolder()))
+            lambda: self.outputFolderLine.setText(
+                self.window.settings.selectFolder('saveData')))
 
         self.analyseButton = QPushButton('Analyse')
         self.analyseButton.setFixedWidth(60)
@@ -203,7 +204,7 @@ class Analysis:
                                  '\n'.join(warningMessage))
             return
 
-        # Was already updates in file.selectSaveFolder,
+        # Was already updates in settings.selectFolder,
         # but the line could have been edited manually
         self.window.settings.params['dirs']['saveData'] = self.outputFolderLine.text()
 

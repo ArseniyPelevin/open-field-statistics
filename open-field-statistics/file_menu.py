@@ -355,34 +355,6 @@ class File:
             # Fill table with empty dataframe
             self.analysis.table.fillTable()
 
-    def selectSaveFolder(self):
-        print(__class__.__name__, inspect.currentframe().f_code.co_name)
-
-        #??? This function is suspiciously similar to settings.settingsDialog.selectFolder.
-        # Should settings be rewritten to become a widget of stacked layout
-        # rather than a dialog, that function can probably be used
-
-        # Check that the default folder is provided and exists
-        if (self.params['dirs']['saveData'] and
-            os.path.isdir(self.params['dirs']['saveData'])):
-            directory = self.params['dirs']['saveData']
-        else:
-            directory = None
-
-        saveFolder = QFileDialog.getExistingDirectory(
-            parent=self.window,
-            caption='Location of output statistics:',
-            directory=directory,
-            options=QFileDialog.ShowDirsOnly
-            )
-        # FileDialog was exited with cancel
-        if not saveFolder:
-            return self.params['dirs']['saveData']
-
-        self.params['dirs']['saveData'] = saveFolder
-
-        return saveFolder
-
     def saveData(self, _checked = False, singleAnalysis=True):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
