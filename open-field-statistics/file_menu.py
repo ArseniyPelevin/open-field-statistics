@@ -257,7 +257,6 @@ class File:
         self.analysis.map.clearZoneCoord()
         self.analysis.map.deleteMapButtons()
         self.analysis.time.deleteTime()
-        self.analysis.table.fillTable()
 
     def selectParamsFile(self, mode):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
@@ -324,6 +323,7 @@ class File:
                 if singleAnalysis:
                     self.deleteData()
                     self.hasDataFile = False
+                    self.analysis.table.fillTable()
                 break
 
         # Update zoneCoord
