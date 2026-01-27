@@ -40,7 +40,7 @@ DEFAULT_SETTINGS = {
 
     # Analysis parameters
     'resamplingInterval': 0.3,
-    'absenceFilter': 1.0,  # seconds
+    'absenceFilter': 10.0,  # seconds
     'validityThreshold': 0.95,
 
     # Output parameters:
@@ -161,6 +161,10 @@ class Settings:
 
             # Set caption
             self.folderItems[folder]['caption'] = captions[i]
+
+            # TODO
+            if folder == 'saveMap':
+                continue  # Not implemented
 
             # Create label
             self.folderItems[folder]['label'] = QLabel(
@@ -298,6 +302,7 @@ class Settings:
         absenceFilter.setSingleStep(0.1)
         absenceFilter.setSuffix(' s')
         absenceFilter.setValue(self.params['absenceFilter'])
+        absenceFilter.setDisabled(True)  # TEMP: disable until implemented
 
         valisityThresholdLabel = QLabel('Data validity threshold')
         valisityThreshold = QDoubleSpinBox()
@@ -305,6 +310,7 @@ class Settings:
         valisityThreshold.setDecimals(2)
         valisityThreshold.setSingleStep(0.01)
         valisityThreshold.setValue(self.params['validityThreshold'])
+        valisityThreshold.setDisabled(True)  # TEMP: disable until implemented
 
         # Update analysis parameters on change
         resamplingInterval.valueChanged.connect(lambda val:
@@ -355,6 +361,19 @@ class Settings:
         if 'dist_amb' in self.params['statParams']:
             self.params['statParams'].remove('dist_amb')
 
+        # TEMP: unscheck and inactivate not validated
+        # "Rearings number" and "Rearings time"
+        with QSignalBlocker(statCheckBoxes['rearing_n']):
+            statCheckBoxes['rearing_n'].setChecked(False)
+        statCheckBoxes['rearing_n'].setDisabled(True)
+        if 'rearing_n' in self.params['statParams']:
+            self.params['statParams'].remove('rearing_n')
+
+        with QSignalBlocker(statCheckBoxes['rearing_time']):
+            statCheckBoxes['rearing_time'].setChecked(False)
+        statCheckBoxes['rearing_time'].setDisabled(True)
+        if 'rearing_time' in self.params['statParams']:
+            self.params['statParams'].remove('rearing_time')
         return statisticsGroup
 
     def toggleStat(self, checked, stat):
