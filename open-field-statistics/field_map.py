@@ -414,6 +414,9 @@ class MapWidget(QLabel):
     def createMapButtons(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
+        if hasattr(self, 'mapLayout'):
+            self.deleteMapButtons()
+
         self.mapLayout = QStackedLayout(self)
 
         for idx, name in self.areaBtnIdx.items():
