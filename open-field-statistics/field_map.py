@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QRubberBand,
     QStackedLayout,
@@ -312,7 +313,13 @@ class MapWidget(QLabel):
                 with QSignalBlocker(button):
                     button.setChecked(False)
 
-        self.setStyleSheet(ColorStyle.mapStyleSheet(self.numZones))
+        try:
+            self.setStyleSheet(ColorStyle.mapStyleSheet(self.numZones))
+        except IndexError:
+            self.setStyleSheet(ColorStyle.mapStyleSheet(-1))
+            QMessageBox.warning(self, 'Zone limit reached',
+                                'Maximum number of zones is 10.',
+                                QMessageBox.Ok)
         self.analysis.table.fillTable()
 
     def fillPredefinedZones(self, newBtn):
@@ -562,6 +569,8 @@ class MapWidget(QLabel):
 
         # Set cell (id = 0) as the default area type
         self.areaBtnGroup.button(0).setChecked(True)
+        # Show map buttons hidden in predefined area mode or clear map
+        self.mapLayout.currentWidget().show()
 
     def clearZoneCoord(self):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
