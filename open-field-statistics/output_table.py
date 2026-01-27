@@ -1,7 +1,7 @@
 import inspect
 
 from color_style import ColorStyle
-from PyQt6.QtCore import QAbstractTableModel, Qt
+from PyQt6.QtCore import QAbstractTableModel, Qt, QTimer
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
@@ -62,9 +62,9 @@ class TableModel(QAbstractTableModel):
     def updateData(self, data):
         print(__class__.__name__, inspect.currentframe().f_code.co_name)
 
-        self.layoutAboutToBeChanged.emit()
+        self.beginResetModel()
         self._data = data
-        self.layoutChanged.emit()
+        self.endResetModel()
 
 
 class TableView(QTableView):
@@ -91,9 +91,9 @@ class TableView(QTableView):
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
-        # self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
         # Set table headers
         self.verticalHeader().setSectionResizeMode(
@@ -155,11 +155,19 @@ class TableView(QTableView):
         data = self.renameStatisticsHeaders(data)
         self.model.updateData(data)
 
+        # Up to 4 zone columns - adjust window to table size
         if self.analysis.map.numZones < 5:
             # Adjust table width to contents
             self.setFixedWidth(self.tableWidth())
 
             # Adjust window width to table
-            # self.show()
-            self.app.processEvents() #???
+            self.app.processEvents()
             self.window.adjustSize()
+            # Defer a second resize to allow layout hints to refresh
+            QTimer.singleShot(0, self.window.adjustSize)
+        # More than 4 zone columns - scroll close to the end of the table
+        else:
+            bar = self.horizontalScrollBar()
+            header = self.horizontalHeader()
+            half_col = header.sectionSize(0) // 2
+            bar.setValue(bar.maximum() - half_col)
