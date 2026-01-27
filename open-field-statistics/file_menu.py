@@ -284,7 +284,7 @@ class File:
                 )
         # FileDialog was exited with cancel
         if not paramsFile:
-            return self.params['dirs']['params']
+            return None
 
         self.params['dirs']['params'] = os.path.dirname(paramsFile)
 
@@ -400,8 +400,7 @@ class File:
         if not saveParamsFile:
             saveParamsFile = self.selectParamsFile('save')
             # FileDialog was exited with cancel
-            if (not saveParamsFile or
-                not os.path.isfile(saveParamsFile)):
+            if not saveParamsFile:
                 return
 
         # Update default folder
