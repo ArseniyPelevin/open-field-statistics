@@ -266,6 +266,8 @@ class MapWidget(QLabel):
             self.mapLayout.currentWidget().hide()
             # Define the predefined areas according to the chosen one
             self.fillPredefinedZones(self.currentAreaType)
+            # Switch back to cell mode after applying predefined zones
+            self.areaBtnGroup.button(0).setChecked(True)
 
     @pyqtSlot()
     def addNewZone(self, numNewZones=1):
